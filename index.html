@@ -29,19 +29,7 @@
 <div id="app">
     <!-- Main App Header -->
     <header>
-        <h2 style="margin:0;">📚 English Learner</h2>
-        <div class="header-audio-controls">
-            <div class="speed-dropdown-wrap">
-                <button id="speed-btn" class="speed-btn" onclick="toggleSpeedMenu()" aria-label="Audio speed" aria-haspopup="true" aria-expanded="false">1x ▾</button>
-                <div id="speed-menu" class="speed-menu" style="display:none;">
-                    <button onclick="setAudioSpeed(0.7)">0.7x</button>
-                    <button onclick="setAudioSpeed(0.85)">0.85x</button>
-                    <button onclick="setAudioSpeed(1)">1x</button>
-                </div>
-            </div>
-            <button id="mute-toggle-btn" class="mute-toggle-btn" onclick="toggleGlobalMute()" aria-label="Mute audio">🔊</button>
-        </div>
-        <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to light theme">☀️</button>
+        <h2 class="app-title">📚 English Learner</h2>
     </header>
 
     <!-- Persistent Search Bar - shown only on Learn and Vault tabs (toggled in JS) -->
@@ -93,10 +81,11 @@
                     <span class="lesson-flow-counter" id="lesson-flow-counter"></span>
                 </div>
                 <div id="lesson-flow-stage"></div>
-                <div id="lesson-flow-action"></div>
             </div>
 
         </div>
+
+        <div id="lesson-flow-action"></div>
     </div>
 
     <!-- Game Section -->
@@ -207,6 +196,29 @@
             </div>
 
             <div id="profile-words-text" class="profile-words-text">0 / 940 words completed</div>
+        </div>
+
+        <div class="profile-settings-card">
+            <h3 class="profile-settings-title">Settings</h3>
+            <div class="profile-setting-row">
+                <span class="profile-setting-label">Theme</span>
+                <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to light theme">☀️</button>
+            </div>
+            <div class="profile-setting-row">
+                <span class="profile-setting-label">Audio</span>
+                <button id="mute-toggle-btn" class="mute-toggle-btn" onclick="toggleGlobalMute()" aria-label="Mute audio">🔊</button>
+            </div>
+            <div class="profile-setting-row">
+                <span class="profile-setting-label">Speech Speed</span>
+                <div class="speed-dropdown-wrap">
+                    <button id="speed-btn" class="speed-btn" onclick="toggleSpeedMenu()" aria-label="Audio speed" aria-haspopup="true" aria-expanded="false">1x ▾</button>
+                    <div id="speed-menu" class="speed-menu" style="display:none;">
+                        <button data-rate="0.7" onclick="setAudioSpeed(0.7)">0.7x</button>
+                        <button data-rate="0.85" onclick="setAudioSpeed(0.85)">0.85x</button>
+                        <button data-rate="1" onclick="setAudioSpeed(1)">1x</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
