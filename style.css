@@ -82,16 +82,19 @@ h1, h2, h3 {
    ============================================================ */
 header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     margin-bottom: 20px;
 }
 
-header h2 {
+header h2,
+.app-title {
     font-size: var(--fs-lg);
     font-weight: 700;
     margin: 0;
     letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .theme-toggle-btn {
@@ -99,21 +102,15 @@ header h2 {
     border: 1px solid var(--border-muted);
     color: var(--text-main);
     font-size: var(--fs-md);
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     cursor: pointer;
 }
 
 /* ============================================================
-   GLOBAL AUDIO CONTROLS (header)
+   GLOBAL AUDIO CONTROLS (Profile Settings)
    ============================================================ */
-.header-audio-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
 .mute-toggle-btn {
     background-color: var(--surface-color);
     border: 1px solid var(--border-muted);
@@ -147,15 +144,15 @@ header h2 {
 
 .speed-menu {
     position: absolute;
-    top: calc(100% + 6px);
+    bottom: calc(100% + 6px);
     right: 0;
     background-color: var(--surface-color);
     border: 1px solid var(--border-muted);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
     flex-direction: column;
     overflow: hidden;
-    z-index: 50;
+    z-index: 70;
     min-width: 90px;
 }
 
@@ -168,6 +165,11 @@ header h2 {
     text-align: left;
     cursor: pointer;
     min-height: 44px;
+}
+
+.speed-menu button.active {
+    color: var(--primary-color);
+    font-weight: 700;
 }
 
 .speed-menu button:active {
@@ -1198,7 +1200,7 @@ header h2 {
 .app-toast {
     position: fixed;
     left: 50%;
-    bottom: 24px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0));
     transform: translate(-50%, 20px);
     background-color: var(--surface-color);
     color: var(--text-main);
@@ -1830,14 +1832,14 @@ header h2 {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 30px 20px;
+    padding: 18px 20px 20px;
     text-align: center;
 }
 
 .profile-streaks-row {
     display: flex;
     gap: 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
     justify-content: center;
 }
@@ -1867,7 +1869,7 @@ header h2 {
     padding: 6px 18px;
     border-radius: 999px;
     font-weight: 700;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
     font-size: var(--fs-sm);
 }
 
@@ -1889,9 +1891,9 @@ header h2 {
 
 .profile-ring-wrap {
     position: relative;
-    width: 180px;
-    height: 180px;
-    margin-bottom: 24px;
+    width: 164px;
+    height: 164px;
+    margin-bottom: 18px;
 }
 
 .profile-ring {
@@ -1942,3 +1944,149 @@ header h2 {
     color: var(--text-muted);
     font-weight: 600;
 }
+
+/* ============================================================
+   PROFILE SETTINGS
+   ============================================================ */
+.profile-settings-card {
+    background-color: var(--surface-color);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    margin-top: 8px;
+    box-shadow: 0 2px 8px var(--shadow-color);
+}
+
+.profile-settings-title {
+    margin: 0 0 12px;
+    font-size: var(--fs-md);
+    font-weight: 700;
+}
+
+.profile-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid var(--divider);
+}
+
+.profile-setting-row:first-of-type {
+    border-top: none;
+    padding-top: 4px;
+}
+
+.profile-setting-row:last-of-type {
+    padding-bottom: 2px;
+}
+
+.profile-setting-label {
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+/* ============================================================
+   FULL-SCREEN FLOW MODE & DUOLINGO-STYLE FIXED BOTTOM BAR
+   ============================================================ */
+body.in-flow-mode {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body.in-flow-mode #app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+body.in-flow-mode header {
+    flex-shrink: 0;
+    padding: 14px 20px 8px;
+    margin-bottom: 0;
+}
+
+body.in-flow-mode .bottom-nav,
+body.in-flow-mode #search-bar-wrap,
+body.in-flow-mode #search-results,
+body.in-flow-mode .learn-mode-toggle,
+body.in-flow-mode #grammar-page {
+    display: none !important;
+}
+
+body.in-flow-mode #learn-section.active,
+body.in-flow-mode #game-section.active {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+body.in-flow-mode #learn-pages {
+    flex: 1;
+    min-height: 0;
+    height: auto !important;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+body.in-flow-mode #page-lesson.active,
+body.in-flow-mode #game-active-view {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+    display: flex !important;
+    flex-direction: column;
+}
+
+body.in-flow-mode .lesson-flow-topbar {
+    flex-shrink: 0;
+    padding: 6px 20px 14px;
+    margin-bottom: 0;
+}
+
+body.in-flow-mode #lesson-flow-stage,
+body.in-flow-mode #game-flow-stage {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 20px calc(96px + env(safe-area-inset-bottom, 0));
+}
+
+body:not(.in-flow-mode) #lesson-flow-action,
+body:not(.in-flow-mode) #game-flow-action {
+    display: none;
+}
+
+#lesson-flow-action,
+#game-flow-action {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background-color: var(--surface-color);
+    border-top: 1px solid var(--divider);
+    box-shadow: 0 -4px 16px var(--shadow-color);
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0));
+    display: flex;
+    justify-content: center;
+}
+
+#lesson-flow-action:empty,
+#game-flow-action:empty {
+    display: none;
+}
+
+#lesson-flow-action .flow-primary-btn,
+#game-flow-action .flow-primary-btn {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 0;
+    min-height: 48px;
+}
+

@@ -74,6 +74,9 @@ function updateAudioControlUI() {
         muteBtn.setAttribute('aria-label', audioSettings.muted ? 'Unmute audio' : 'Mute audio');
     }
     if (speedBtn) speedBtn.innerText = `${audioSettings.rate}x ▾`;
+    document.querySelectorAll('#speed-menu button').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.rate) === audioSettings.rate);
+    });
 }
 
 // Close the speed dropdown when tapping anywhere outside it
@@ -132,6 +135,10 @@ let currentMainTab = 'learn';
 
 function switchTab(tab) {
     currentMainTab = tab;
+    if (flowState) {
+        flowState = null;
+    }
+    setFlowMode(false);
 
     // Bottom nav buttons + content sections
     document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
@@ -212,9 +219,12 @@ function slidePages(fromId, toId, direction) {
     const toEl = document.getElementById(toId);
     if (!container || !fromEl || !toEl || fromEl === toEl) return;
 
-    const startHeight = fromEl.offsetHeight;
-    container.style.height = startHeight + 'px';
-    container.style.overflow = 'hidden';
+    const inFlow = document.body.classList.contains('in-flow-mode');
+    if (!inFlow) {
+        const startHeight = fromEl.offsetHeight;
+        container.style.height = startHeight + 'px';
+        container.style.overflow = 'hidden';
+    }
 
     fromEl.style.position = 'absolute';
     fromEl.style.top = '0';
@@ -223,7 +233,7 @@ function slidePages(fromId, toId, direction) {
     fromEl.style.transform = 'translateX(0)';
     fromEl.style.transition = 'none';
 
-    toEl.style.display = 'block';
+    toEl.style.display = inFlow ? 'flex' : 'block';
     toEl.classList.add('active');
     toEl.style.position = 'absolute';
     toEl.style.top = '0';
@@ -239,7 +249,9 @@ function slidePages(fromId, toId, direction) {
     toEl.style.transition = 'transform 0.32s cubic-bezier(0.4,0,0.2,1)';
 
     requestAnimationFrame(() => {
-        container.style.height = toEl.scrollHeight + 'px';
+        if (!inFlow) {
+            container.style.height = toEl.scrollHeight + 'px';
+        }
         fromEl.style.transform = direction === 'forward' ? 'translateX(-100%)' : 'translateX(100%)';
         toEl.style.transform = 'translateX(0)';
     });
@@ -250,6 +262,7 @@ function slidePages(fromId, toId, direction) {
         fromEl.style.position = '';
         fromEl.style.transform = '';
         fromEl.style.transition = '';
+        toEl.style.display = '';
         toEl.style.position = '';
         toEl.style.transform = '';
         toEl.style.transition = '';
@@ -569,6 +582,10 @@ function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', 'light');
     } else {
         document.documentElement.removeAttribute('data-theme');
+    }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+        themeMeta.setAttribute('content', theme === 'light' ? '#faf6f0' : '#15171f');
     }
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) {
@@ -1260,6 +1277,19 @@ function flowPrefix() {
     return (flowState && flowState.mode === 'game') ? 'game-flow' : 'lesson-flow';
 }
 
+function setFlowMode(active) {
+    document.body.classList.toggle('in-flow-mode', !!active);
+    if (active) {
+        const sr = document.getElementById('search-results');
+        if (sr) sr.innerHTML = '';
+    } else {
+        const la = document.getElementById('lesson-flow-action');
+        const ga = document.getElementById('game-flow-action');
+        if (la) la.innerHTML = '';
+        if (ga) ga.innerHTML = '';
+    }
+}
+
 function startLessonFlow(lessonId) {
     const raw = courseData[lessonId];
     if (!raw) return;
@@ -1294,6 +1324,7 @@ function startLessonFlow(lessonId) {
 
     saveLastLesson(lessonId);
     bumpStreak();
+    setFlowMode(true);
     if (activePage !== 'page-lesson') {
         goToPage('page-lesson', 'forward');
     }
@@ -1331,6 +1362,7 @@ function startSentenceDrill(lessonId) {
     };
 
     saveLastLesson(lessonId);
+    setFlowMode(true);
     if (activePage !== 'page-lesson') {
         goToPage('page-lesson', 'forward');
     }
@@ -1359,6 +1391,7 @@ function startGameSession(words, label) {
         gameLabel: label
     };
 
+    setFlowMode(true);
     document.getElementById('game-setup-view').style.display = 'none';
     document.getElementById('game-active-view').style.display = 'block';
     window.scrollTo(0, 0);
@@ -1405,6 +1438,7 @@ function quitFlow() {
     }
     const mode = flowState.mode;
     flowState = null;
+    setFlowMode(false);
     if (mode === 'game') {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
@@ -1417,6 +1451,8 @@ function quitFlow() {
 function renderFlowStage() {
     updateFlowProgressBar();
     if (!flowState) return;
+    const stageEl = document.getElementById(flowPrefix() + '-stage');
+    if (stageEl) stageEl.scrollTop = 0;
     if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
         if (flowState.stage === 'story') renderStorySlide();
         else if (flowState.stage === 'questions') renderStoryQuestionSlide();
@@ -2085,6 +2121,7 @@ function renderGameSummary() {
 function finishAndReturn() {
     const mode = flowState.mode;
     flowState = null;
+    setFlowMode(false);
     if (mode === 'game') {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
@@ -2131,6 +2168,7 @@ function startStoryBlock(blockNum) {
         totalSlides: 1 + story.questions.length
     };
 
+    setFlowMode(true);
     if (activePage !== 'page-lesson') {
         goToPage('page-lesson', 'forward');
     }
@@ -2151,6 +2189,7 @@ function startFinalStory() {
         totalSlides: 1 + story.questions.length
     };
 
+    setFlowMode(true);
     if (activePage !== 'page-lesson') {
         goToPage('page-lesson', 'forward');
     }
