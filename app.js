@@ -1,24 +1,106 @@
-
 // App State Variables
-let currentLesson = loadLastLesson() || 1;
-let wordsData = courseData[currentLesson];
-let showingBookmarks = false;
 let bookmarksSet = loadBookmarks();
 let lastSearchResults = [];
+
+// Story checkpoint cadence: one story after every N lessons, plus a final
+// graduation story once every lesson in the course is complete.
+const LESSONS_PER_STORY_BLOCK = 6;
 
 // Game State Variables
 let selectedGameLessons = new Set();
 let gameSessionLength = 10;
 
+// --- Global audio settings: mute + speed + voice (en-IN preferred, falls back silently) ---
+function loadAudioSettings() {
+    try {
+        return JSON.parse(localStorage.getItem('audioSettings') || '{"muted":false,"rate":0.85}');
+    } catch (e) {
+        return { muted: false, rate: 0.85 };
+    }
+}
+let audioSettings = loadAudioSettings();
+let cachedIndianVoice = null;
+let voicesReady = false;
+
+function saveAudioSettings() {
+    try { localStorage.setItem('audioSettings', JSON.stringify(audioSettings)); } catch (e) { /* fail silently */ }
+}
+
+function pickIndianVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    voicesReady = true;
+    // Prefer an explicit en-IN voice; fall back to any voice with "India" in its name; else null (default voice is used).
+    return voices.find(v => v.lang === 'en-IN')
+        || voices.find(v => /india/i.test(v.name))
+        || null;
+}
+
+if ('speechSynthesis' in window) {
+    // Voice list loads async on many browsers - refresh our cached pick once it's ready.
+    window.speechSynthesis.onvoiceschanged = () => { cachedIndianVoice = pickIndianVoice(); };
+    cachedIndianVoice = pickIndianVoice();
+}
+
+function toggleGlobalMute() {
+    audioSettings.muted = !audioSettings.muted;
+    saveAudioSettings();
+    updateAudioControlUI();
+    if (audioSettings.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+function toggleSpeedMenu() {
+    const menu = document.getElementById('speed-menu');
+    const btn = document.getElementById('speed-btn');
+    if (!menu) return;
+    const opening = menu.style.display === 'none';
+    menu.style.display = opening ? 'flex' : 'none';
+    if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+}
+
+function setAudioSpeed(rate) {
+    audioSettings.rate = rate;
+    saveAudioSettings();
+    updateAudioControlUI();
+    toggleSpeedMenu();
+}
+
+function updateAudioControlUI() {
+    const muteBtn = document.getElementById('mute-toggle-btn');
+    const speedBtn = document.getElementById('speed-btn');
+    if (muteBtn) {
+        muteBtn.innerText = audioSettings.muted ? '🔇' : '🔊';
+        muteBtn.setAttribute('aria-label', audioSettings.muted ? 'Unmute audio' : 'Mute audio');
+    }
+    if (speedBtn) speedBtn.innerText = `${audioSettings.rate}x ▾`;
+}
+
+// Close the speed dropdown when tapping anywhere outside it
+document.addEventListener('click', (e) => {
+    const wrap = document.querySelector('.speed-dropdown-wrap');
+    const menu = document.getElementById('speed-menu');
+    if (wrap && menu && menu.style.display !== 'none' && !wrap.contains(e.target)) {
+        menu.style.display = 'none';
+        const btn = document.getElementById('speed-btn');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+});
+
 function speak(text) {
+    if (audioSettings.muted) return;
     if (!('speechSynthesis' in window)) {
         showToast('Audio isn\'t supported on this browser.');
         return;
     }
     try {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 0.85;
+        // Prefer an Indian-English voice if the device has one installed; otherwise
+        // leave lang as en-IN (browsers fall back to their default English voice
+        // automatically when no exact match exists - no error, just default accent).
+        utterance.lang = 'en-IN';
+        if (cachedIndianVoice) utterance.voice = cachedIndianVoice;
+        utterance.rate = audioSettings.rate;
         utterance.onerror = () => showToast('Couldn\'t play audio. Try again.');
         window.speechSynthesis.speak(utterance);
     } catch (e) {
@@ -46,7 +128,11 @@ function capitalize(s) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
 
+let currentMainTab = 'learn';
+
 function switchTab(tab) {
+    currentMainTab = tab;
+
     // Bottom nav buttons + content sections
     document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tab);
@@ -58,57 +144,67 @@ function switchTab(tab) {
 
     // Search bar is only relevant on Learn and Vault
     const searchWrap = document.getElementById('search-bar-wrap');
+    const searchInput = document.getElementById('search-input');
     const searchResults = document.getElementById('search-results');
     const showSearch = (tab === 'learn' || tab === 'vault');
     if (searchWrap) searchWrap.style.display = showSearch ? '' : 'none';
-    if (searchResults && !showSearch) searchResults.innerHTML = '';
+    if (searchResults) searchResults.innerHTML = '';
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.placeholder = tab === 'vault' ? 'Search your vault...' : 'Search across all lessons...';
+    }
+    const clearBtn = document.getElementById('search-clear-btn');
+    if (clearBtn) clearBtn.style.display = 'none';
 
     if (tab === 'game') {
-        renderGameSetup(); // Load the Game Setup Menu
+        renderGameSetup();
+    } else if (tab === 'vault') {
+        renderVault();
+    } else if (tab === 'profile') {
+        renderProfile();
     }
-    // 'vault' and 'profile' rendering will be wired up in later stages
-}
-
-function changeLesson(delta) {
-    const newLesson = currentLesson + delta;
-    if (courseData[newLesson]) {
-        openLesson(newLesson);
-    }
-}
-
-function updateLessonHeader() {
-    const totalLessons = Object.keys(courseData).length;
-    const meta = (typeof lessonMeta !== 'undefined' && lessonMeta[currentLesson]) || {};
-    const title = meta.categoryTitle ? `Lesson ${currentLesson}: ${meta.title}` : `Lesson ${currentLesson}`;
-    const sub = meta.wordCount
-        ? `${meta.categoryIcon || ''} ${meta.categoryTitle || ''} · ${meta.wordCount} words`.trim()
-        : '';
-
-    document.getElementById('lesson-title').innerText = title;
-    const subEl = document.getElementById('lesson-sub');
-    if (subEl) subEl.innerText = sub;
-    document.getElementById('lesson-indicator').innerText = `Lesson ${currentLesson}`;
-    document.getElementById('prev-btn').disabled = (currentLesson === 1);
-    document.getElementById('next-btn').disabled = (currentLesson === totalLessons);
 }
 
 // --- RESUME LAST LESSON (used only for the "Continue" shortcut card) ---
 function loadLastLesson() {
     try {
-        const saved = parseInt(localStorage.getItem('lastLesson'), 10);
-        return (saved && courseData[saved]) ? saved : null;
+        const raw = localStorage.getItem('lastLesson');
+        if (!raw) return null;
+        let id = JSON.parse(raw);
+        if (Array.isArray(id)) id = id[0]; // back-compat with the old paired-id format
+        return courseData[id] ? id : null;
     } catch (e) {
         return null;
     }
 }
 
-function saveLastLesson(lesson) {
-    try { localStorage.setItem('lastLesson', String(lesson)); } catch (e) { /* fail silently */ }
+function saveLastLesson(id) {
+    try { localStorage.setItem('lastLesson', JSON.stringify(id)); } catch (e) { /* fail silently */ }
+}
+
+// --- Vocabulary / Grammar mode toggle (top of Learn tab) ---
+function switchLearnMode(mode) {
+    const vocabBtn = document.getElementById('learn-mode-vocab-btn');
+    const grammarBtn = document.getElementById('learn-mode-grammar-btn');
+    const learnPages = document.getElementById('learn-pages');
+    const grammarPage = document.getElementById('grammar-page');
+    if (!vocabBtn || !grammarBtn || !learnPages || !grammarPage) return;
+
+    if (mode === 'grammar') {
+        vocabBtn.classList.remove('active');
+        grammarBtn.classList.add('active');
+        learnPages.style.display = 'none';
+        grammarPage.style.display = 'block';
+    } else {
+        grammarBtn.classList.remove('active');
+        vocabBtn.classList.add('active');
+        grammarPage.style.display = 'none';
+        learnPages.style.display = 'block';
+    }
 }
 
 // --- LEARN: 3-PAGE SLIDING NAVIGATION (categories -> category lessons -> lesson) ---
-let activePage = 'page-categories';
-let currentCategoryId = null;
+let activePage = 'page-lessons';
 
 function slidePages(fromId, toId, direction) {
     const container = document.getElementById('learn-pages');
@@ -168,19 +264,19 @@ function goToPage(newPageId, direction) {
     activePage = newPageId;
 }
 
-function renderCategoriesPage() {
+function renderLessonsPage() {
     const continueWrap = document.getElementById('continue-card-wrap');
-    const listEl = document.getElementById('category-list');
+    const listEl = document.getElementById('lessons-list');
     if (!continueWrap || !listEl) return;
 
     const last = loadLastLesson();
-    if (last && typeof lessonMeta !== 'undefined' && lessonMeta[last] && !isLessonComplete(last)) {
-        const m = lessonMeta[last];
+    if (last && !isLessonComplete(last)) {
+        const meta = (typeof lessonMeta !== 'undefined' && lessonMeta[last]) || {};
         continueWrap.innerHTML = `
             <div class="continue-card" onclick="resumeLastLesson(${last})">
                 <div>
                     <div class="continue-card-label">Continue where you left off</div>
-                    <div class="continue-card-title">${m.categoryIcon} ${m.title}</div>
+                    <div class="continue-card-title">${meta.icon || '📘'} Lesson ${last}${meta.title ? ': ' + meta.title : ''}</div>
                 </div>
                 <span class="continue-card-arrow">▶</span>
             </div>
@@ -189,87 +285,140 @@ function renderCategoriesPage() {
         continueWrap.innerHTML = '';
     }
 
-    if (typeof categoryMeta === 'undefined') { listEl.innerHTML = ''; return; }
-
+    const totalLessons = Object.keys(courseData).length;
     let html = '';
-    for (const catId in categoryMeta) {
-        const cat = categoryMeta[catId];
-        const doneCount = cat.lessons.filter(isLessonComplete).length;
-        const allDone = doneCount === cat.lessons.length;
-        html += `
-            <div class="category-card" onclick="openCategoryDetail('${catId}')">
-                <div class="category-card-main">
-                    <span class="category-icon">${cat.icon}</span>
-                    <div>
-                        <div class="category-title">${cat.title}</div>
-                        <div class="category-sub">${cat.wordCount} words · ${cat.lessons.length} lesson${cat.lessons.length > 1 ? 's' : ''}</div>
-                        <div class="category-progress-track"><div class="category-progress-fill" style="width:${Math.round((doneCount / cat.lessons.length) * 100)}%"></div></div>
-                    </div>
-                </div>
-                <span class="category-card-status">${allDone ? '✅' : `${doneCount}/${cat.lessons.length}`}</span>
-            </div>
-        `;
+    for (let n = 1; n <= totalLessons; n++) {
+        html += renderLessonRow(n);
+        const blockNum = Math.ceil(n / LESSONS_PER_STORY_BLOCK);
+        const isEndOfBlock = (n % LESSONS_PER_STORY_BLOCK === 0) || (n === totalLessons);
+        // Fires on the normal every-6th-lesson boundary, and also on the
+        // very last lesson if it belongs to a trailing partial block (e.g.
+        // course ends on lesson 100, block 17 only has lessons 97-100) -
+        // as long as that block has a story defined.
+        if (isEndOfBlock && typeof storyMeta !== 'undefined' && storyMeta[blockNum]) {
+            html += renderStoryRow(blockNum);
+        }
     }
+    html += renderFinalStoryRow();
     listEl.innerHTML = html;
 }
 
-function resumeLastLesson(lessonId) {
-    if (typeof lessonMeta !== 'undefined' && lessonMeta[lessonId]) {
-        currentCategoryId = lessonMeta[lessonId].category;
-    }
-    startLessonFlow(lessonId);
-}
+function renderLessonRow(n) {
+    const words = courseData[n] || [];
+    const complete = isLessonComplete(n);
+    const drillDone = isSentenceDrillComplete(n);
+    const meta = (typeof lessonMeta !== 'undefined' && lessonMeta[n]) || {};
+    const previewRows = words.map(w => `
+        <div class="lesson-preview-word">
+            <span class="lpw-word">${w.word}</span>
+            <span class="lpw-meaning">${w.meaning}</span>
+        </div>
+    `).join('');
 
-function goToCategories() {
-    renderCategoriesPage();
-    goToPage('page-categories', 'back');
-}
-
-function openCategoryDetail(catId) {
-    currentCategoryId = catId;
-    renderCategoryDetail(catId);
-    goToPage('page-category-detail', 'forward');
-}
-
-function renderCategoryDetail(catId) {
-    const cat = categoryMeta[catId];
-    if (!cat) return;
-
-    document.getElementById('category-detail-icon').innerText = cat.icon;
-    document.getElementById('category-detail-title').innerText = cat.title;
-    const doneCount = cat.lessons.filter(isLessonComplete).length;
-    document.getElementById('category-detail-sub').innerText =
-        `${cat.wordCount} words · ${cat.lessons.length} lesson${cat.lessons.length > 1 ? 's' : ''} · ${doneCount}/${cat.lessons.length} complete`;
-
-    const listEl = document.getElementById('category-lesson-list');
-    listEl.innerHTML = cat.lessons.map((lnum) => {
-        const m = lessonMeta[lnum];
-        const words = courseData[lnum];
-        const complete = isLessonComplete(lnum);
-        const previewRows = words.map(w => `
-            <div class="lesson-preview-word">
-                <span class="lpw-word">${w.word}</span>
-                <span class="lpw-meaning">${w.meaning}</span>
-            </div>
-        `).join('');
-
-        return `
-            <div class="lesson-row ${complete ? 'is-complete' : ''}">
-                <div class="lesson-row-main">
-                    <span class="lesson-row-status">${complete ? '✅' : '⭕'}</span>
-                    <div class="lesson-row-info">
-                        <div class="lesson-row-title">Lesson ${lnum}</div>
-                        <div class="lesson-row-sub">${m.wordCount} word${m.wordCount > 1 ? 's' : ''}</div>
-                    </div>
-                    <button class="lesson-preview-toggle" onclick="toggleLessonPreview(${lnum}, this)" aria-label="Preview words in this lesson">▼</button>
+    let html = `
+        <div class="lesson-row ${complete ? 'is-complete' : ''}">
+            <div class="lesson-row-main">
+                <span class="lesson-row-status">${complete ? '✅' : '⭕'}</span>
+                <div class="lesson-row-info">
+                    <div class="lesson-row-title">Lesson ${n}${meta.title ? ': ' + meta.title : ''}</div>
+                    <div class="lesson-row-sub">${words.length} word${words.length > 1 ? 's' : ''}</div>
                 </div>
-                <div class="lesson-preview-panel" id="lesson-preview-${lnum}" style="display:none;">
-                    ${previewRows}
-                </div>
-                <button class="lesson-row-start-btn" onclick="startLessonFlow(${lnum})">${complete ? 'Review' : 'Start'} ▶</button>
+                <button class="lesson-preview-toggle" onclick="toggleLessonPreview(${n}, this)" aria-label="Preview words in this lesson">▼</button>
             </div>
+            <div class="lesson-preview-panel" id="lesson-preview-${n}" style="display:none;">
+                ${previewRows}
+            </div>
+            <button class="lesson-row-start-btn" onclick='startLessonFlow(${n})'>${complete ? 'Review' : 'Start'} ▶</button>
+        </div>
+    `;
+
+    if (complete) {
+        html += `
+        <div class="sentence-drill-row ${drillDone ? 'is-complete' : ''}">
+            <div class="lesson-row-main">
+                <span class="lesson-row-status">${drillDone ? '✅' : '📝'}</span>
+                <div class="lesson-row-info">
+                    <div class="lesson-row-title">Sentence Drill · Lesson ${n}</div>
+                    <div class="lesson-row-sub">Optional practice</div>
+                </div>
+            </div>
+            <button class="lesson-row-start-btn" onclick='startSentenceDrill(${n})'>${drillDone ? 'Review' : 'Start'} ▶</button>
+        </div>
         `;
-    }).join('');
+    }
+
+    return html;
+}
+
+function storyBlockLessons(blockNum) {
+    const start = (blockNum - 1) * LESSONS_PER_STORY_BLOCK + 1;
+    const end = blockNum * LESSONS_PER_STORY_BLOCK;
+    const ids = [];
+    for (let i = start; i <= end; i++) if (courseData[i]) ids.push(i);
+    return ids;
+}
+
+function isStoryBlockUnlocked(blockNum) {
+    return storyBlockLessons(blockNum).every(isLessonComplete);
+}
+
+function renderStoryRow(blockNum) {
+    const unlocked = isStoryBlockUnlocked(blockNum);
+    const done = isStoryBlockComplete(blockNum);
+    const story = (typeof storyMeta !== 'undefined' && storyMeta[blockNum]) || null;
+    const title = story ? story.title : `Story ${blockNum}`;
+    const range = storyBlockLessons(blockNum);
+    const rangeLabel = range.length ? `Lessons ${range[0]}-${range[range.length - 1]}` : '';
+
+    return `
+        <div class="story-row ${done ? 'is-complete' : ''} ${!unlocked ? 'is-locked' : ''}">
+            <div class="lesson-row-main">
+                <span class="lesson-row-status">${done ? '✅' : unlocked ? '📖' : '🔒'}</span>
+                <div class="lesson-row-info">
+                    <div class="lesson-row-title">Story: ${title}</div>
+                    <div class="lesson-row-sub">${rangeLabel}</div>
+                </div>
+            </div>
+            <button class="lesson-row-start-btn story-start-btn" ${!unlocked ? 'disabled' : ''} onclick="startStoryBlock(${blockNum})">
+                ${!unlocked ? '🔒 Locked' : done ? 'Retake' : 'Read'} ▶
+            </button>
+        </div>
+    `;
+}
+
+function isFinalStoryUnlocked() {
+    const totalLessons = Object.keys(courseData).length;
+    for (let i = 1; i <= totalLessons; i++) {
+        if (!isLessonComplete(i)) return false;
+    }
+    return true;
+}
+
+function renderFinalStoryRow() {
+    const unlocked = isFinalStoryUnlocked();
+    const done = isFinalStoryComplete();
+    const story = (typeof finalStory !== 'undefined') ? finalStory : null;
+    const title = (story && story.title) ? story.title : 'Final Story & Certificate';
+    const totalLessons = Object.keys(courseData).length;
+
+    return `
+        <div class="story-row final-story-row ${done ? 'is-complete' : ''} ${!unlocked ? 'is-locked' : ''}">
+            <div class="lesson-row-main">
+                <span class="lesson-row-status">${done ? '🏆' : unlocked ? '🎓' : '🔒'}</span>
+                <div class="lesson-row-info">
+                    <div class="lesson-row-title">${title}</div>
+                    <div class="lesson-row-sub">Complete all ${totalLessons} lessons to unlock</div>
+                </div>
+            </div>
+            <button class="lesson-row-start-btn story-start-btn" ${!unlocked ? 'disabled' : ''} onclick="startFinalStory()">
+                ${!unlocked ? '🔒 Locked' : done ? 'Retake' : 'Start'} ▶
+            </button>
+        </div>
+    `;
+}
+
+function resumeLastLesson(lessonId) {
+    startLessonFlow(lessonId);
 }
 
 function toggleLessonPreview(lessonId, btn, forceOpen) {
@@ -279,112 +428,6 @@ function toggleLessonPreview(lessonId, btn, forceOpen) {
     panel.style.display = shouldOpen ? 'block' : 'none';
     const toggleBtn = btn || (panel.previousElementSibling ? panel.previousElementSibling.querySelector('.lesson-preview-toggle') : null);
     if (toggleBtn) toggleBtn.classList.toggle('is-open', shouldOpen);
-}
-
-function goToCategoryDetail() {
-    renderCategoryDetail(currentCategoryId);
-    goToPage('page-category-detail', 'back');
-}
-
-function lessonPageBack() {
-    if (showingBookmarks) {
-        showingBookmarks = false;
-        document.getElementById('bookmarks-toggle-btn').innerText = '⭐ My Bookmarks';
-        document.getElementById('lesson-controls-wrap').style.display = '';
-        goToCategories();
-    } else {
-        goToCategoryDetail();
-    }
-}
-
-// --- QUIZ SHORTCUTS (Learn tab -> jump straight into an active Game session) ---
-function quizLesson(lessonNum) {
-    if (!courseData[lessonNum]) return;
-    const pool = courseData[lessonNum].map(item => ({ ...item, lesson: lessonNum }));
-    selectedGameLessons = new Set([Number(lessonNum)]);
-    isMistakePracticeMode = false;
-    switchTab('game');
-    launchGame(pool);
-}
-
-function quizCategory(catId) {
-    const cat = categoryMeta[catId];
-    if (!cat) return;
-    let pool = [];
-    cat.lessons.forEach(lnum => {
-        courseData[lnum].forEach(item => pool.push({ ...item, lesson: lnum }));
-    });
-    selectedGameLessons = new Set(cat.lessons);
-    isMistakePracticeMode = false;
-    switchTab('game');
-    launchGame(pool);
-}
-
-function openLesson(lessonNum) {
-    if (!courseData[lessonNum]) return;
-    if (showingBookmarks) {
-        showingBookmarks = false;
-        document.getElementById('bookmarks-toggle-btn').innerText = '⭐ My Bookmarks';
-        document.getElementById('lesson-controls-wrap').style.display = '';
-    }
-    currentLesson = lessonNum;
-    wordsData = courseData[currentLesson];
-    if (typeof lessonMeta !== 'undefined' && lessonMeta[lessonNum]) {
-        currentCategoryId = lessonMeta[lessonNum].category;
-    }
-    saveLastLesson(currentLesson);
-    updateLessonHeader();
-    renderLearnSection();
-    if (activePage !== 'page-lesson') {
-        goToPage('page-lesson', 'forward');
-    }
-    window.scrollTo(0, 0);
-}
-
-function backToOverview() {
-    goToCategories();
-}
-
-function renderLearnSection() {
-    const list = document.getElementById('word-list');
-    list.innerHTML = '';
-
-    const dataSource = showingBookmarks
-        ? getBookmarkList()
-        : wordsData.map((item, i) => ({ ...item, lesson: currentLesson, _index: i }));
-
-    if (showingBookmarks && dataSource.length === 0) {
-        list.innerHTML = `<p style="color:var(--text-muted); text-align:center; margin-top:30px;">No bookmarks yet. Tap the ☆ on any word to save it here.</p>`;
-        return;
-    }
-
-    dataSource.forEach((item) => {
-        const key = `${item.lesson}-${item.word}`;
-        const isBookmarked = bookmarksSet.has(key);
-        const safeWord = item.word.replace(/'/g, "\\'");
-        const card = document.createElement('div');
-        card.className = 'word-card';
-        if (!showingBookmarks) card.id = `word-card-${item._index}`;
-        card.innerHTML = `
-            <div class="word-header">
-                <div>
-                    <div class="english-word">${showingBookmarks ? '' : (item._index + 1) + '. '}${item.word}${item.pos ? `<span class="pos-tag">${item.pos}</span>` : ''}</div>
-                    <div class="pronunciation">🗣️ ${item.pron}</div>
-                    ${showingBookmarks ? `<div class="bookmark-lesson-tag">Lesson ${item.lesson}</div>` : ''}
-                </div>
-                <div style="display:flex; align-items:center; gap:2px;">
-                    <button class="bookmark-btn" aria-label="${isBookmarked ? 'Remove bookmark' : 'Add bookmark'}" onclick="toggleBookmark('${item.lesson}', '${safeWord}', this)">${isBookmarked ? '⭐' : '☆'}</button>
-                    <button class="audio-btn" aria-label="Listen to pronunciation" onclick="speak('${safeWord}')">🔊</button>
-                </div>
-            </div>
-            <div class="meaning">👉 ${item.meaning}</div>
-            <div class="sentence-box">
-                <div class="sentence-en">"${item.senEn}"</div>
-                <div class="sentence-hi">${item.senHi}</div>
-            </div>
-        `;
-        list.appendChild(card);
-    });
 }
 
 // --- BOOKMARKS ---
@@ -403,58 +446,112 @@ function saveBookmarksToStorage() {
     } catch (e) { /* storage unavailable, fail silently */ }
 }
 
-function toggleBookmark(lesson, word, btn) {
-    const key = `${lesson}-${word}`;
+// --- VAULT ---
+
+// Every word from every completed lesson, newest-completed lesson first.
+function getCompletedWordsList() {
+    const progress = loadLessonProgress();
+    const lessonIds = Object.keys(progress)
+        .map(Number)
+        .filter(lid => courseData[lid])
+        .sort((a, b) => (progress[b].completedAt || 0) - (progress[a].completedAt || 0));
+
+    let words = [];
+    lessonIds.forEach(lid => {
+        courseData[lid].forEach((w, i) => {
+            words.push({ ...w, wordId: lid * 10 + i, lessonId: lid });
+        });
+    });
+    return words;
+}
+
+function renderVault(query = '') {
+    const countBar = document.getElementById('vault-count-bar');
+    const emptyEl = document.getElementById('vault-empty');
+    const listEl = document.getElementById('vault-list');
+    if (!countBar || !listEl) return;
+
+    const allWords = getCompletedWordsList();
+
+    if (allWords.length === 0) {
+        countBar.innerText = '';
+        emptyEl.style.display = 'block';
+        listEl.innerHTML = '';
+        return;
+    }
+    emptyEl.style.display = 'none';
+
+    const q = query.toLowerCase().trim();
+    const words = q
+        ? allWords.filter(w => w.word.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q))
+        : allWords;
+
+    countBar.innerText = q
+        ? `${words.length} of ${allWords.length} completed words`
+        : `${allWords.length} completed word${allWords.length === 1 ? '' : 's'}`;
+
+    if (words.length === 0) {
+        listEl.innerHTML = `<p style="color:var(--text-muted); text-align:center; margin-top:20px;">No matches for "${query}".</p>`;
+        return;
+    }
+
+    listEl.innerHTML = words.map(w => {
+        const key = `${w.lessonId}-${w.word}`;
+        const isBookmarked = bookmarksSet.has(key);
+        const safeWord = w.word.replace(/'/g, "\\'");
+        return `
+            <div class="vault-row">
+                <button class="vault-bookmark-btn" aria-label="${isBookmarked ? 'Remove bookmark' : 'Add bookmark'}" onclick="toggleVaultBookmark(${w.lessonId}, '${safeWord}', this)">${isBookmarked ? '⭐' : '☆'}</button>
+                <div class="vault-row-text">
+                    <span class="vault-row-word">${w.word}</span>
+                    <span class="vault-row-meaning">${w.meaning}</span>
+                </div>
+                <button class="audio-btn-small vault-audio-btn" aria-label="Listen to pronunciation" onclick="speak('${safeWord}')">🔊</button>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleVaultBookmark(lessonId, word, btn) {
+    const key = `${lessonId}-${word}`;
     if (bookmarksSet.has(key)) {
         bookmarksSet.delete(key);
     } else {
         bookmarksSet.add(key);
     }
     saveBookmarksToStorage();
-
-    if (showingBookmarks) {
-        renderLearnSection(); // refresh so unbookmarked words disappear from this view
-    } else if (btn) {
-        const nowBookmarked = bookmarksSet.has(key);
-        btn.innerText = nowBookmarked ? '⭐' : '☆';
-        btn.setAttribute('aria-label', nowBookmarked ? 'Remove bookmark' : 'Add bookmark');
-    }
+    const nowBookmarked = bookmarksSet.has(key);
+    btn.innerText = nowBookmarked ? '⭐' : '☆';
+    btn.setAttribute('aria-label', nowBookmarked ? 'Remove bookmark' : 'Add bookmark');
 }
 
-function getBookmarkList() {
-    let list = [];
-    bookmarksSet.forEach(key => {
-        const sep = key.indexOf('-');
-        const lesson = parseInt(key.substring(0, sep));
-        const word = key.substring(sep + 1);
-        const lessonWords = courseData[lesson];
-        if (lessonWords) {
-            const found = lessonWords.find(w => w.word === word);
-            if (found) list.push({ ...found, lesson });
-        }
-    });
-    return list;
+// --- PROFILE ---
+
+function totalWordCount() {
+    let total = 0;
+    for (const lid in courseData) total += courseData[lid].length;
+    return total;
 }
 
-function toggleBookmarksView() {
-    showingBookmarks = !showingBookmarks;
-    const btn = document.getElementById('bookmarks-toggle-btn');
-    if (showingBookmarks) {
-        btn.innerText = '📖 Exit Bookmarks';
-        document.getElementById('lesson-controls-wrap').style.display = 'none';
-        renderLearnSection();
-        if (activePage !== 'page-lesson') goToPage('page-lesson', 'forward');
-    } else {
-        btn.innerText = '⭐ My Bookmarks';
-        document.getElementById('lesson-controls-wrap').style.display = '';
-        goToCategories();
-    }
-}
+function renderProfile() {
+    const streak = loadStreak();
+    const superStreak = loadSuperStreak();
+    const xp = loadXP();
+    const total = totalWordCount();
+    const completed = getCompletedWordsList().length;
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-function exitBookmarksView() {
-    showingBookmarks = false;
-    document.getElementById('bookmarks-toggle-btn').innerText = '⭐ My Bookmarks';
-    document.getElementById('lesson-controls-wrap').style.display = '';
+    document.getElementById('profile-streak-count').innerText = streak.count;
+    document.getElementById('profile-super-streak-count').innerText = superStreak.count;
+    document.getElementById('profile-xp-count').innerText = xp;
+    document.getElementById('profile-pct-text').innerText = `${pct}%`;
+    document.getElementById('profile-words-text').innerText = `${completed} / ${total} words completed`;
+
+    const ring = document.getElementById('profile-ring-fill');
+    const circumference = 2 * Math.PI * 52; // r=52, matches the SVG circle
+    const offset = circumference * (1 - pct / 100);
+    ring.style.strokeDasharray = `${circumference}`;
+    ring.style.strokeDashoffset = `${offset}`;
 }
 
 // --- THEME ---
@@ -487,50 +584,51 @@ function toggleTheme() {
     applyTheme(next);
 }
 
-// --- SWIPE GESTURES (Learn tab: swipe left/right to change lesson) ---
-
-function setupSwipeGestures() {
-    const el = document.getElementById('word-list');
-    if (!el) return;
-    let touchStartX = 0;
-    let touchStartY = 0;
-
-    el.addEventListener('touchstart', (e) => {
-        touchStartX = e.changedTouches[0].screenX;
-        touchStartY = e.changedTouches[0].screenY;
-    }, { passive: true });
-
-    el.addEventListener('touchend', (e) => {
-        if (showingBookmarks) return; // lesson navigation doesn't apply in bookmarks view
-
-        const touchEndX = e.changedTouches[0].screenX;
-        const touchEndY = e.changedTouches[0].screenY;
-        const deltaX = touchEndX - touchStartX;
-        const deltaY = touchEndY - touchStartY;
-
-        // Require a mostly-horizontal swipe of decent length to avoid clashing with scrolling
-        if (Math.abs(deltaX) > 60 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
-            if (deltaX < 0) {
-                changeLesson(1); // swipe left -> next lesson
-            } else {
-                changeLesson(-1); // swipe right -> prev lesson
-            }
-        }
-    }, { passive: true });
+function shuffle(array) {
+    // Fisher-Yates shuffle. (The old `array.sort(() => Math.random() - 0.5)`
+    // approach is a well-known broken shuffle - it's statistically biased and,
+    // worse, many browsers barely reorder short arrays with it, so small sets
+    // like scrambled letters would often come out in or very close to their
+    // original order.)
+    const arr = array.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
 }
 
-function shuffle(array) {
-    return array.sort(() => Math.random() - 0.5);
+// Shuffle a word's letters into bubbles, guaranteeing the result is never
+// the same left-to-right order as the original word. Without this, a
+// correctly-random shuffle can still land on the solved order by chance
+// (especially for short words), letting the user just tap bubbles in the
+// order shown and get the right answer without knowing the spelling.
+function shuffleLetterBubbles(chars, idPrefix) {
+    const toBubbles = () => shuffle(chars.map((ch, i) => ({ id: `${idPrefix}${i}`, char: ch })));
+    const original = chars.join('');
+    if (chars.length <= 1) return toBubbles();
+    let bubbles = toBubbles();
+    let tries = 0;
+    while (bubbles.map(b => b.char).join('') === original && tries < 25) {
+        bubbles = toBubbles();
+        tries++;
+    }
+    return bubbles;
 }
 
 // --- SEARCH LOGIC ---
 function performSearch() {
     const query = document.getElementById('search-input').value.toLowerCase();
-    const resultsContainer = document.getElementById('search-results');
     const clearBtn = document.getElementById('search-clear-btn');
-    resultsContainer.innerHTML = ''; 
-
     clearBtn.style.display = query.trim() === '' ? 'none' : 'block';
+
+    if (currentMainTab === 'vault') {
+        renderVault(query.trim());
+        return;
+    }
+
+    const resultsContainer = document.getElementById('search-results');
+    resultsContainer.innerHTML = '';
 
     if (query.trim() === '') { lastSearchResults = []; return; }
 
@@ -572,6 +670,7 @@ function performSearch() {
 }
 
 function handleSearchKeydown(e) {
+    if (currentMainTab === 'vault') return; // live-filtered already, no jump target
     if (e.key === 'Enter' && lastSearchResults && lastSearchResults.length > 0) {
         const first = lastSearchResults[0];
         jumpToWord(first.lesson, first.index);
@@ -580,15 +679,19 @@ function handleSearchKeydown(e) {
 
 function clearSearch() {
     document.getElementById('search-input').value = '';
-    document.getElementById('search-results').innerHTML = '';
     document.getElementById('search-clear-btn').style.display = 'none';
+    if (currentMainTab === 'vault') {
+        renderVault('');
+    } else {
+        document.getElementById('search-results').innerHTML = '';
+    }
     lastSearchResults = [];
 }
 
 function jumpToWord(targetLesson, wordIndex) {
     switchTab('learn');
-    const catId = (typeof lessonMeta !== 'undefined' && lessonMeta[targetLesson]) ? lessonMeta[targetLesson].category : null;
-    if (catId) openCategoryDetail(catId);
+    renderLessonsPage();
+    if (activePage !== 'page-lessons') goToPage('page-lessons', 'forward');
 
     setTimeout(() => {
         toggleLessonPreview(targetLesson, null, true);
@@ -602,7 +705,7 @@ function jumpToWord(targetLesson, wordIndex) {
             targetEl.classList.add('jump-highlight');
             setTimeout(() => targetEl.classList.remove('jump-highlight'), 2000);
         }
-    }, 320); // wait for the category-detail page slide transition
+    }, 320); // wait for the page slide transition
 }
 
 // --- GAME LOGIC (with localStorage-backed report + mistake bank) ---
@@ -669,17 +772,29 @@ function renderGameSetup() {
     updateGameStartBtn();
 }
 
-// Accordion: category header (tap to expand/collapse + a "select all" chip)
-// with individual globally-numbered lesson chips underneath.
+// Accordion: groups of LESSONS_PER_STORY_BLOCK lessons (tap to expand/collapse
+// + a "select all" chip) with individual lesson chips underneath. Purely a UI
+// grouping for the Game tab - has no bearing on story unlocks.
+function getGameLessonGroups() {
+    const totalLessons = Object.keys(courseData).length;
+    const groups = [];
+    for (let start = 1; start <= totalLessons; start += LESSONS_PER_STORY_BLOCK) {
+        const end = Math.min(start + LESSONS_PER_STORY_BLOCK - 1, totalLessons);
+        const ids = [];
+        for (let i = start; i <= end; i++) ids.push(i);
+        groups.push({ id: `g${start}`, label: `Lessons ${start}-${end}`, lessons: ids });
+    }
+    return groups;
+}
+
 function renderGameCategoryList() {
     const listEl = document.getElementById('game-category-list');
     let html = '';
-    for (const catId in categoryMeta) {
-        const cat = categoryMeta[catId];
-        const selectedInCat = cat.lessons.filter(l => selectedGameLessons.has(l)).length;
-        const allSelected = selectedInCat === cat.lessons.length;
+    getGameLessonGroups().forEach(group => {
+        const selectedInGroup = group.lessons.filter(l => selectedGameLessons.has(l)).length;
+        const allSelected = selectedInGroup === group.lessons.length;
 
-        const chips = cat.lessons.map(lnum => `
+        const chips = group.lessons.map(lnum => `
             <button class="game-lesson-chip ${selectedGameLessons.has(lnum) ? 'selected' : ''}"
                 onclick="toggleLessonSelection(${lnum})" data-lesson="${lnum}">${lnum}</button>
         `).join('');
@@ -687,25 +802,24 @@ function renderGameCategoryList() {
         html += `
             <div class="game-cat-row">
                 <div class="game-cat-header">
-                    <button class="game-cat-expand-btn" onclick="toggleGameCategoryPanel('${catId}', this)" aria-label="Expand ${cat.title}">
-                        <span class="category-icon">${cat.icon}</span>
-                        <span class="game-cat-title">${cat.title}</span>
-                        <span class="game-cat-count">${selectedInCat}/${cat.lessons.length}</span>
+                    <button class="game-cat-expand-btn" onclick="toggleGameCategoryPanel('${group.id}', this)" aria-label="Expand ${group.label}">
+                        <span class="game-cat-title">${group.label}</span>
+                        <span class="game-cat-count">${selectedInGroup}/${group.lessons.length}</span>
                         <span class="lesson-preview-toggle">▼</span>
                     </button>
-                    <button class="game-cat-select-all ${allSelected ? 'selected' : ''}" onclick="toggleCategorySelection('${catId}')">
+                    <button class="game-cat-select-all ${allSelected ? 'selected' : ''}" onclick="toggleCategorySelection('${group.id}')">
                         ${allSelected ? '✓ All' : 'Select All'}
                     </button>
                 </div>
-                <div class="game-lesson-chip-wrap" id="game-cat-lessons-${catId}" style="display:none;">${chips}</div>
+                <div class="game-lesson-chip-wrap" id="game-cat-lessons-${group.id}" style="display:none;">${chips}</div>
             </div>
         `;
-    }
+    });
     listEl.innerHTML = html;
 }
 
-function toggleGameCategoryPanel(catId, btn) {
-    const panel = document.getElementById(`game-cat-lessons-${catId}`);
+function toggleGameCategoryPanel(groupId, btn) {
+    const panel = document.getElementById(`game-cat-lessons-${groupId}`);
     if (!panel) return;
     const open = panel.style.display === 'none';
     panel.style.display = open ? 'flex' : 'none';
@@ -713,10 +827,11 @@ function toggleGameCategoryPanel(catId, btn) {
     if (arrow) arrow.classList.toggle('is-open', open);
 }
 
-function toggleCategorySelection(catId) {
-    const cat = categoryMeta[catId];
-    const allSelected = cat.lessons.every(l => selectedGameLessons.has(l));
-    cat.lessons.forEach(l => allSelected ? selectedGameLessons.delete(l) : selectedGameLessons.add(l));
+function toggleCategorySelection(groupId) {
+    const group = getGameLessonGroups().find(g => g.id === groupId);
+    if (!group) return;
+    const allSelected = group.lessons.every(l => selectedGameLessons.has(l));
+    group.lessons.forEach(l => allSelected ? selectedGameLessons.delete(l) : selectedGameLessons.add(l));
     renderGameCategoryList();
     updateGameStartBtn();
 }
@@ -729,9 +844,9 @@ function toggleLessonSelection(lessonNum) {
     }
     renderGameCategoryList();
     // Re-expand the panel this lesson belongs to, since renderGameCategoryList collapses all
-    const catId = lessonMeta[lessonNum] ? lessonMeta[lessonNum].category : null;
-    if (catId) {
-        const panel = document.getElementById(`game-cat-lessons-${catId}`);
+    const group = getGameLessonGroups().find(g => g.lessons.includes(lessonNum));
+    if (group) {
+        const panel = document.getElementById(`game-cat-lessons-${group.id}`);
         const header = panel ? panel.previousElementSibling.querySelector('.game-cat-expand-btn') : null;
         if (panel) panel.style.display = 'flex';
         const arrow = header ? header.querySelector('.lesson-preview-toggle') : null;
@@ -929,11 +1044,98 @@ function markLessonComplete(lessonId) {
     const progress = loadLessonProgress();
     progress[lessonId] = { completedAt: Date.now() };
     saveLessonProgress(progress);
-    bumpDailyStreak();
+    bumpSuperStreak();
 }
 
-// --- Daily streak ---
-function loadDailyStreak() {
+// --- Sentence Drill completion tracking (separate from, and not required for, lesson completion) ---
+function loadSentenceDrillProgress() {
+    try {
+        return JSON.parse(localStorage.getItem('sentenceDrillProgress') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveSentenceDrillProgress(progress) {
+    try {
+        localStorage.setItem('sentenceDrillProgress', JSON.stringify(progress));
+    } catch (e) { /* fail silently */ }
+}
+
+function isSentenceDrillComplete(lessonId) {
+    const progress = loadSentenceDrillProgress();
+    return !!progress[lessonId];
+}
+
+function markSentenceDrillComplete(lessonId) {
+    const progress = loadSentenceDrillProgress();
+    progress[lessonId] = { completedAt: Date.now() };
+    saveSentenceDrillProgress(progress);
+}
+
+// --- Story checkpoint completion tracking (blocks of LESSONS_PER_STORY_BLOCK, plus 'final') ---
+function loadStoryProgress() {
+    try {
+        return JSON.parse(localStorage.getItem('storyProgress') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveStoryProgress(progress) {
+    try {
+        localStorage.setItem('storyProgress', JSON.stringify(progress));
+    } catch (e) { /* fail silently */ }
+}
+
+function isStoryBlockComplete(blockNum) {
+    const progress = loadStoryProgress();
+    return !!progress[blockNum];
+}
+
+function markStoryBlockComplete(blockNum) {
+    const progress = loadStoryProgress();
+    progress[blockNum] = { completedAt: Date.now() };
+    saveStoryProgress(progress);
+    bumpSuperStreak();
+}
+
+function isFinalStoryComplete() {
+    const progress = loadStoryProgress();
+    return !!progress['final'];
+}
+
+function markFinalStoryComplete() {
+    const progress = loadStoryProgress();
+    progress['final'] = { completedAt: Date.now() };
+    saveStoryProgress(progress);
+    bumpSuperStreak();
+}
+
+// --- Streak (attendance-based: counts any day you start a lesson, whether or not you finish it) ---
+function loadStreak() {
+    try {
+        return JSON.parse(localStorage.getItem('attendanceStreak') || '{"count":0,"lastDate":null}');
+    } catch (e) {
+        return { count: 0, lastDate: null };
+    }
+}
+
+function bumpStreak() {
+    const streak = loadStreak();
+    const today = new Date().toDateString();
+    if (streak.lastDate === today) {
+        return streak; // already counted today
+    }
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    streak.count = (streak.lastDate === yesterday) ? streak.count + 1 : 1;
+    streak.lastDate = today;
+    try { localStorage.setItem('attendanceStreak', JSON.stringify(streak)); } catch (e) { /* fail silently */ }
+    return streak;
+}
+
+// --- Super Streak (completion-based: only counts days you finish what you started) ---
+function loadSuperStreak() {
     try {
         return JSON.parse(localStorage.getItem('dailyStreak') || '{"count":0,"lastDate":null}');
     } catch (e) {
@@ -941,8 +1143,8 @@ function loadDailyStreak() {
     }
 }
 
-function bumpDailyStreak() {
-    const streak = loadDailyStreak();
+function bumpSuperStreak() {
+    const streak = loadSuperStreak();
     const today = new Date().toDateString();
     if (streak.lastDate === today) {
         return streak; // already counted today
@@ -952,6 +1154,29 @@ function bumpDailyStreak() {
     streak.lastDate = today;
     try { localStorage.setItem('dailyStreak', JSON.stringify(streak)); } catch (e) { /* fail silently */ }
     return streak;
+}
+
+// --- XP (5 per correct answer) ---
+function loadXP() {
+    try {
+        return parseInt(localStorage.getItem('totalXP') || '0', 10) || 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function addXP(amount) {
+    const current = loadXP();
+    const updated = current + amount;
+    try { localStorage.setItem('totalXP', String(updated)); } catch (e) { /* fail silently */ }
+    return updated;
+}
+
+// --- Haptics (Android/Chrome only - iOS Safari has no Vibration API, this silently no-ops there) ---
+function hapticSuccess() {
+    if ('vibrate' in navigator) {
+        try { navigator.vibrate(35); } catch (e) { /* fail silently */ }
+    }
 }
 
 // --- Simple synthesized feedback tones (no external audio files) ---
@@ -1000,41 +1225,32 @@ function getWordById(wordId) {
     return { ...w, wordId, lessonId };
 }
 
-// Pull distractor words from the same category (falls back gracefully for
-// small categories), excluding duplicate meanings/words.
+// Pull distractor words from anywhere in the course, excluding the word itself
+// and any duplicate words/meanings.
 function getDistractors(word, count) {
-    const catId = lessonMeta[word.lessonId] ? lessonMeta[word.lessonId].category : null;
     let pool = [];
-    if (catId && categoryMeta[catId]) {
-        categoryMeta[catId].lessons.forEach(lid => {
-            (courseData[lid] || []).forEach((w, i) => {
-                const candidateId = lid * 10 + i;
-                if (candidateId !== word.wordId && w.word !== word.word && w.meaning !== word.meaning) {
-                    pool.push({ ...w, wordId: candidateId, lessonId: lid });
-                }
-            });
+    for (const lid in courseData) {
+        courseData[lid].forEach((w, i) => {
+            const candidateId = lid * 10 + i;
+            if (candidateId !== word.wordId && w.word !== word.word && w.meaning !== word.meaning) {
+                pool.push({ ...w, wordId: candidateId, lessonId: Number(lid) });
+            }
         });
-    }
-    // Fallback: if a tiny category doesn't have enough, widen to the whole course
-    if (pool.length < count) {
-        for (const lid in courseData) {
-            courseData[lid].forEach((w, i) => {
-                const candidateId = lid * 10 + i;
-                if (candidateId !== word.wordId && w.word !== word.word && w.meaning !== word.meaning &&
-                    !pool.some(p => p.wordId === candidateId)) {
-                    pool.push({ ...w, wordId: candidateId, lessonId: Number(lid) });
-                }
-            });
-        }
     }
     return shuffle(pool).slice(0, count);
 }
 
 // ============================================================
 // FLOW STATE
-// Shared by two contexts:
-//  - 'lesson' mode (Learn tab): fixed 5-word intro + drills, marks the
-//    lesson complete, returns to the category-detail lesson list.
+// Shared by several contexts:
+//  - 'lesson' mode (Learn tab): fixed 10-word intro + drills + match, marks
+//    the lesson complete, returns to the flat lesson list.
+//  - 'sentenceDrill' mode (Learn tab): the same 10 words' sentence-fill
+//    practice, decoupled from lesson completion - started separately once
+//    the lesson itself is done.
+//  - 'storyBlock' / 'finalStory' mode: the reading + comprehension check
+//    that unlocks after every LESSONS_PER_STORY_BLOCK lessons, and once
+//    after the entire course.
 //  - 'game' mode (Game tab): free-play, drills only (no intro cards),
 //    words can span many lessons, returns to the Game setup screen.
 // ============================================================
@@ -1045,23 +1261,71 @@ function flowPrefix() {
 }
 
 function startLessonFlow(lessonId) {
-    const rawWords = courseData[lessonId];
-    if (!rawWords) return;
+    const raw = courseData[lessonId];
+    if (!raw) return;
+    const words = raw.map((w, i) => ({ ...w, wordId: lessonId * 10 + i, lessonId }));
 
-    const words = rawWords.map((w, i) => ({ ...w, wordId: lessonId * 10 + i, lessonId }));
-    const drillQueue = buildDrillQueue(words);
+    // Split into two 5-word batches (second batch is empty for a lesson with fewer than 6 words)
+    const batches = [words.slice(0, 5), words.slice(5, 10)].filter(b => b.length > 0);
+
+    const totalSlides = words.length            // intro cards
+        + words.length * 3                       // drills (3 per word)
+        + words.length;                          // match-the-column (1 per word)
 
     flowState = {
         mode: 'lesson',
         lessonId,
         words,
+        batches,
+        batchIndex: 0,
         stage: 'intro',
         introIndex: 0,
-        drillQueue,
+        drillQueue: buildDrillQueue(batches[0]),
         drillIndex: 0,
+        matchState: null,
+        completedSteps: 0,
         correctCount: 0,
+        totalAttempts: 0,
         wrongWordIds: new Set(),
-        totalSlides: words.length + drillQueue.length,
+        totalSlides,
+        dictationBubbles: null,
+        dictationSlots: null
+    };
+
+    saveLastLesson(lessonId);
+    bumpStreak();
+    if (activePage !== 'page-lesson') {
+        goToPage('page-lesson', 'forward');
+    }
+    window.scrollTo(0, 0);
+    renderFlowStage();
+}
+
+// Sentence Drill: a separate, optional flow over the same 10 words, started
+// on its own from the flat lesson list once the lesson itself is complete.
+function startSentenceDrill(lessonId) {
+    const raw = courseData[lessonId];
+    if (!raw) return;
+    const words = raw.map((w, i) => ({ ...w, wordId: lessonId * 10 + i, lessonId }));
+
+    const queue = [];
+    words.forEach(w => {
+        queue.push({ type: 'sentence-mcq', wordId: w.wordId });
+        queue.push({ type: 'sentence-scramble', wordId: w.wordId });
+    });
+
+    flowState = {
+        mode: 'sentenceDrill',
+        lessonId,
+        words,
+        stage: 'sentenceFill',
+        sentenceQueue: shuffle(queue),
+        sentenceIndex: 0,
+        completedSteps: 0,
+        correctCount: 0,
+        totalAttempts: 0,
+        wrongWordIds: new Set(),
+        totalSlides: queue.length,
         dictationBubbles: null,
         dictationSlots: null
     };
@@ -1114,9 +1378,10 @@ function buildDrillQueue(words) {
 function currentSlideNumber() {
     if (!flowState) return 0;
     if (flowState.mode === 'game') return flowState.drillIndex + 1;
-    return flowState.stage === 'intro'
-        ? flowState.introIndex + 1
-        : flowState.words.length + flowState.drillIndex + 1;
+    if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
+        return flowState.stage === 'story' ? 1 : (2 + flowState.questionIndex);
+    }
+    return flowState.completedSteps + 1;
 }
 
 function updateFlowProgressBar() {
@@ -1144,15 +1409,24 @@ function quitFlow() {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
     } else {
-        goToCategoryDetail();
+        renderLessonsPage();
+        goToPage('page-lessons', 'back');
     }
 }
 
 function renderFlowStage() {
     updateFlowProgressBar();
     if (!flowState) return;
+    if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
+        if (flowState.stage === 'story') renderStorySlide();
+        else if (flowState.stage === 'questions') renderStoryQuestionSlide();
+        else if (flowState.stage === 'summary') renderStorySummary();
+        return;
+    }
     if (flowState.stage === 'intro') renderIntroSlide();
     else if (flowState.stage === 'drills') renderDrillSlide();
+    else if (flowState.stage === 'match') renderMatchSlide();
+    else if (flowState.stage === 'sentenceFill') renderSentenceFillSlide();
     else if (flowState.stage === 'summary') renderSummarySlide();
 }
 
@@ -1160,7 +1434,7 @@ function renderFlowStage() {
 // STAGE 1: WORD INTRO CARDS
 // ============================================================
 function renderIntroSlide() {
-    const word = flowState.words[flowState.introIndex];
+    const word = flowState.batches[flowState.batchIndex][flowState.introIndex];
     const stage = document.getElementById(flowPrefix() + '-stage');
     const action = document.getElementById(flowPrefix() + '-action');
     const safeWord = word.word.replace(/'/g, "\\'");
@@ -1188,10 +1462,13 @@ function renderIntroSlide() {
 }
 
 function nextIntroSlide() {
+    flowState.completedSteps++;
     flowState.introIndex++;
-    if (flowState.introIndex >= flowState.words.length) {
+    const batch = flowState.batches[flowState.batchIndex];
+    if (flowState.introIndex >= batch.length) {
         flowState.stage = 'drills';
         flowState.drillIndex = 0;
+        flowState.drillQueue = buildDrillQueue(batch);
     }
     renderFlowStage();
 }
@@ -1303,7 +1580,7 @@ function renderDictation(word) {
     const safeWord = word.word.replace(/'/g, "\\'");
 
     const chars = word.word.toUpperCase().split('');
-    const bubbles = shuffle(chars.map((ch, i) => ({ id: `b${i}`, char: ch })));
+    const bubbles = shuffleLetterBubbles(chars, 'b');
     flowState.dictationBubbles = bubbles;
     flowState.dictationSlots = new Array(chars.length).fill(null);
 
@@ -1383,9 +1660,177 @@ function checkDictation(word) {
     showFlowContinueBtn();
 }
 
+// ============================================================
+// STAGE 4: SENTENCE FILL-IN (after both batches - MCQ + scramble, all 10 words)
+// ============================================================
+function blankSentence(sentence, targetWord) {
+    const escaped = targetWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b${escaped}\\b`, 'i');
+    return sentence.replace(re, '_____');
+}
+
+function renderSentenceFillSlide() {
+    const item = flowState.sentenceQueue[flowState.sentenceIndex];
+    const word = getWordById(item.wordId);
+    if (item.type === 'sentence-mcq') renderSentenceMcq(word);
+    else renderSentenceScramble(word);
+}
+
+function renderSentenceMcq(word) {
+    const stage = document.getElementById(flowPrefix() + '-stage');
+    const action = document.getElementById(flowPrefix() + '-action');
+    const blanked = blankSentence(word.senEn, word.word);
+    const distractors = getDistractors(word, 3);
+    const options = shuffle([word.word, ...distractors.map(d => d.word)]);
+
+    stage.innerHTML = `
+        <div class="drill-card">
+            <div class="drill-label">Fill in the blank</div>
+            <div class="sentence-fill-box">
+                <div class="sentence-fill-en">${blanked}</div>
+                <div class="sentence-fill-hi">${word.senHi}</div>
+            </div>
+            <div class="drill-options" id="drill-options"></div>
+        </div>
+    `;
+    action.innerHTML = '';
+
+    const optionsEl = document.getElementById('drill-options');
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'drill-option-btn';
+        btn.innerText = opt;
+        btn.onclick = () => checkSentenceMcqAnswer(btn, opt, word, optionsEl);
+        optionsEl.appendChild(btn);
+    });
+}
+
+function checkSentenceMcqAnswer(btn, selected, word, optionsEl) {
+    const allBtns = optionsEl.querySelectorAll('.drill-option-btn');
+    allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.innerText === word.word) b.classList.add('correct');
+    });
+    const isCorrect = selected === word.word;
+    recordDrillResult(word, isCorrect);
+    if (isCorrect) {
+        playCorrectChime();
+    } else {
+        btn.classList.add('wrong');
+        playWrongBuzz();
+    }
+    showFlowContinueBtn();
+}
+
+function renderSentenceScramble(word) {
+    const stage = document.getElementById(flowPrefix() + '-stage');
+    const action = document.getElementById(flowPrefix() + '-action');
+    const safeWord = word.word.replace(/'/g, "\\'");
+    const blanked = blankSentence(word.senEn, word.word);
+
+    const chars = word.word.toUpperCase().split('');
+    const bubbles = shuffleLetterBubbles(chars, 'sb');
+    flowState.dictationBubbles = bubbles;
+    flowState.dictationSlots = new Array(chars.length).fill(null);
+
+    stage.innerHTML = `
+        <div class="drill-card">
+            <div class="drill-label">Fill in the blank - spell the missing word</div>
+            <div class="sentence-fill-box">
+                <div class="sentence-fill-en">${blanked}</div>
+                <div class="sentence-fill-hi">${word.senHi}</div>
+            </div>
+            <button class="audio-btn dictation-audio-btn" aria-label="Play word audio" onclick="speak('${safeWord}')">🔊</button>
+            <div class="bubble-slots" id="bubble-slots"></div>
+            <div class="bubble-pool" id="bubble-pool"></div>
+            <div id="drill-feedback" class="drill-feedback"></div>
+        </div>
+    `;
+    action.innerHTML = '';
+
+    renderSentenceBubbleUI(word);
+}
+
+function renderSentenceBubbleUI(word) {
+    const slotsEl = document.getElementById('bubble-slots');
+    const poolEl = document.getElementById('bubble-pool');
+    if (!slotsEl || !poolEl) return;
+
+    slotsEl.innerHTML = flowState.dictationSlots.map((bubbleId, i) => {
+        const bubble = bubbleId ? flowState.dictationBubbles.find(b => b.id === bubbleId) : null;
+        const label = bubble ? (bubble.char === ' ' ? '␣' : bubble.char) : '';
+        return `<button class="bubble-slot ${bubble ? 'filled' : ''}" onclick="clearSentenceBubbleSlot(${i})" ${bubble ? '' : 'disabled'}>${label}</button>`;
+    }).join('');
+
+    poolEl.innerHTML = flowState.dictationBubbles.map(b => {
+        const placed = flowState.dictationSlots.includes(b.id);
+        const label = b.char === ' ' ? '␣' : b.char;
+        return `<button class="letter-bubble ${placed ? 'placed' : ''}" ${placed ? 'disabled' : ''} onclick="placeSentenceBubble('${b.id}', '${word.wordId}')">${label}</button>`;
+    }).join('');
+}
+
+function placeSentenceBubble(bubbleId, wordIdStr) {
+    const emptyIdx = flowState.dictationSlots.indexOf(null);
+    if (emptyIdx === -1) return;
+    flowState.dictationSlots[emptyIdx] = bubbleId;
+    const word = getWordById(Number(wordIdStr));
+    renderSentenceBubbleUI(word);
+
+    if (!flowState.dictationSlots.includes(null)) {
+        checkSentenceScrambleAnswer(word);
+    }
+}
+
+function clearSentenceBubbleSlot(slotIdx) {
+    const bubbleId = flowState.dictationSlots[slotIdx];
+    if (!bubbleId) return;
+    flowState.dictationSlots[slotIdx] = null;
+    const item = flowState.sentenceQueue[flowState.sentenceIndex];
+    renderSentenceBubbleUI(getWordById(item.wordId));
+}
+
+function checkSentenceScrambleAnswer(word) {
+    const attempt = flowState.dictationSlots
+        .map(id => flowState.dictationBubbles.find(b => b.id === id).char)
+        .join('');
+    const isCorrect = attempt === word.word.toUpperCase();
+
+    document.querySelectorAll('.bubble-slot, .letter-bubble').forEach(el => el.disabled = true);
+
+    recordDrillResult(word, isCorrect);
+
+    const feedback = document.getElementById('drill-feedback');
+    if (isCorrect) {
+        playCorrectChime();
+        if (feedback) feedback.innerHTML = `<span class="feedback-correct">✅ Correct!</span>`;
+    } else {
+        playWrongBuzz();
+        if (feedback) feedback.innerHTML = `<span class="feedback-wrong">❌ It was: <b>${word.word}</b></span>`;
+        document.querySelectorAll('.bubble-slot').forEach(el => el.classList.add('wrong'));
+    }
+
+    showFlowContinueBtn();
+}
+
+function nextSentenceSlide() {
+    flowState.completedSteps++;
+    flowState.sentenceIndex++;
+    if (flowState.sentenceIndex >= flowState.sentenceQueue.length) {
+        finishFlow();
+    } else {
+        renderFlowStage();
+    }
+}
+
 function recordDrillResult(word, isCorrect) {
     flowState.correctCount += isCorrect ? 1 : 0;
+    flowState.totalAttempts = (flowState.totalAttempts || 0) + 1;
     if (!isCorrect) flowState.wrongWordIds.add(word.wordId);
+
+    if (isCorrect) {
+        addXP(5);
+        hapticSuccess();
+    }
 
     // Feed the shared mistake bank / word stats so a future Game rework can reuse it
     const bank = loadMistakeBank();
@@ -1409,15 +1854,142 @@ function recordDrillResult(word, isCorrect) {
 
 function showFlowContinueBtn() {
     const action = document.getElementById(flowPrefix() + '-action');
-    action.innerHTML = `<button class="flow-primary-btn" onclick="nextDrillSlide()">Continue ▶</button>`;
+    const handler = flowState.stage === 'sentenceFill' ? 'nextSentenceSlide' : 'nextDrillSlide';
+    action.innerHTML = `<button class="flow-primary-btn" onclick="${handler}()">Continue ▶</button>`;
 }
 
 function nextDrillSlide() {
+    flowState.completedSteps++;
     flowState.drillIndex++;
     if (flowState.drillIndex >= flowState.drillQueue.length) {
-        finishFlow();
+        if (flowState.mode === 'game') {
+            finishFlow();
+        } else {
+            startMatchStage();
+        }
     } else {
         renderFlowStage();
+    }
+}
+
+// ============================================================
+// STAGE 2b: MATCH THE COLUMN (after each 5-word batch)
+// English words in column 1, Hinglish meanings in column 2, shuffled independently.
+// Tap a word -> highlights green. Tap a meaning -> green if it's the right pair
+// (both fade out and are removed), red flash + reset if wrong.
+// ============================================================
+function startMatchStage() {
+    const batch = flowState.batches[flowState.batchIndex];
+    flowState.stage = 'match';
+    flowState.matchState = {
+        words: shuffle(batch.map(w => ({ wordId: w.wordId, text: w.word }))),
+        meanings: shuffle(batch.map(w => ({ wordId: w.wordId, text: w.meaning }))),
+        matchedIds: new Set(),
+        selectedWordId: null,
+        selectedMeaningId: null
+    };
+    renderFlowStage();
+}
+
+function renderMatchSlide() {
+    const stage = document.getElementById(flowPrefix() + '-stage');
+    const action = document.getElementById(flowPrefix() + '-action');
+    const m = flowState.matchState;
+
+    const wordCol = m.words.map(w => {
+        if (m.matchedIds.has(w.wordId)) return `<div class="match-item match-item-matched" aria-hidden="true"></div>`;
+        const isSelected = m.selectedWordId === w.wordId;
+        return `<button class="match-item ${isSelected ? 'match-selected' : ''}" onclick="handleMatchWordTap(${w.wordId})">${w.text}</button>`;
+    }).join('');
+
+    const meaningCol = m.meanings.map(w => {
+        if (m.matchedIds.has(w.wordId)) return `<div class="match-item match-item-matched" aria-hidden="true"></div>`;
+        const isSelected = m.selectedMeaningId === w.wordId;
+        return `<button class="match-item ${isSelected ? 'match-selected' : ''}" onclick="handleMatchMeaningTap(${w.wordId})">${w.text}</button>`;
+    }).join('');
+
+    stage.innerHTML = `
+        <div class="drill-card">
+            <div class="drill-label">Match each word with its meaning</div>
+            <div class="match-columns">
+                <div class="match-col">${wordCol}</div>
+                <div class="match-col">${meaningCol}</div>
+            </div>
+        </div>
+    `;
+    action.innerHTML = '';
+}
+
+function handleMatchWordTap(wordId) {
+    const m = flowState.matchState;
+    if (m.matchedIds.has(wordId)) return;
+    m.selectedWordId = wordId;
+    if (m.selectedMeaningId !== null) {
+        resolveMatchAttempt();
+    } else {
+        renderMatchSlide();
+    }
+}
+
+function handleMatchMeaningTap(wordId) {
+    const m = flowState.matchState;
+    if (m.matchedIds.has(wordId)) return;
+    m.selectedMeaningId = wordId;
+    if (m.selectedWordId !== null) {
+        resolveMatchAttempt();
+    } else {
+        renderMatchSlide();
+    }
+}
+
+function resolveMatchAttempt() {
+    const m = flowState.matchState;
+    const isCorrect = m.selectedWordId === m.selectedMeaningId;
+
+    // Paint both selected buttons green/red before deciding what happens next
+    const stage = document.getElementById(flowPrefix() + '-stage');
+    const buttons = stage.querySelectorAll('.match-item.match-selected');
+    buttons.forEach(b => b.classList.add(isCorrect ? 'match-correct' : 'match-wrong'));
+
+    if (isCorrect) {
+        flowState.completedSteps++;
+        flowState.correctCount++;
+        flowState.totalAttempts++;
+        addXP(5);
+        hapticSuccess();
+        playCorrectChime();
+        m.matchedIds.add(m.selectedWordId);
+        m.selectedWordId = null;
+        m.selectedMeaningId = null;
+        setTimeout(() => {
+            if (m.matchedIds.size >= flowState.batches[flowState.batchIndex].length) {
+                finishMatchStage();
+            } else {
+                renderMatchSlide();
+            }
+        }, 450);
+    } else {
+        flowState.totalAttempts++;
+        playWrongBuzz();
+        setTimeout(() => {
+            m.selectedWordId = null;
+            m.selectedMeaningId = null;
+            renderMatchSlide();
+        }, 500);
+    }
+}
+
+function finishMatchStage() {
+    if (flowState.batchIndex === 0 && flowState.batches.length > 1) {
+        // Move on to the second batch of 5 words
+        flowState.batchIndex = 1;
+        flowState.stage = 'intro';
+        flowState.introIndex = 0;
+        renderFlowStage();
+    } else {
+        // Words + drills + match done - the lesson is complete. Sentence
+        // Drill is a separate, optional activity started from the list.
+        finishFlow();
     }
 }
 
@@ -1427,6 +1999,8 @@ function nextDrillSlide() {
 function finishFlow() {
     if (flowState.mode === 'lesson') {
         markLessonComplete(flowState.lessonId);
+    } else if (flowState.mode === 'sentenceDrill') {
+        markSentenceDrillComplete(flowState.lessonId);
     } else {
         saveGameSessionResult();
     }
@@ -1451,9 +2025,9 @@ function renderSummarySlide() {
 
     const stage = document.getElementById(flowPrefix() + '-stage');
     const action = document.getElementById(flowPrefix() + '-action');
-    const total = flowState.drillQueue.length;
+    const total = flowState.totalAttempts || 0;
     const accuracy = total > 0 ? Math.round((flowState.correctCount / total) * 100) : 100;
-    const streak = loadDailyStreak();
+    const streak = loadSuperStreak();
 
     const wordRows = flowState.words.map(w => `
         <div class="summary-word-row">
@@ -1466,7 +2040,7 @@ function renderSummarySlide() {
         <div class="summary-card">
             <div class="summary-emoji">${accuracy >= 80 ? '🎉' : accuracy >= 50 ? '👍' : '💪'}</div>
             <h2 class="summary-accuracy">${accuracy}% Accuracy</h2>
-            <p class="text-muted">${flowState.correctCount}/${total} drills correct</p>
+            <p class="text-muted">${flowState.correctCount}/${total} correct</p>
             <div class="summary-streak">🔥 Streak: ${streak.count} day${streak.count === 1 ? '' : 's'}</div>
             <div class="summary-word-list">${wordRows}</div>
         </div>
@@ -1515,12 +2089,308 @@ function finishAndReturn() {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
     } else {
-        goToCategoryDetail();
+        renderLessonsPage();
+        goToPage('page-lessons', 'back');
     }
+}
+
+// ============================================================
+// STORY CHECKPOINTS (every LESSONS_PER_STORY_BLOCK lessons, plus one final
+// graduation story once the whole course is complete)
+// Story slide (with tap-to-view vocab) -> 2 questions -> summary
+// ============================================================
+function getCurrentStory() {
+    return flowState.mode === 'finalStory' ? finalStory : storyMeta[flowState.blockNum];
+}
+
+function getStoryLessonIds() {
+    if (flowState.mode === 'finalStory') {
+        return Object.keys(courseData).map(Number);
+    }
+    return storyBlockLessons(flowState.blockNum);
+}
+
+function getStoryWords() {
+    const ids = getStoryLessonIds();
+    let words = [];
+    ids.forEach(lid => (courseData[lid] || []).forEach(w => words.push(w)));
+    return words;
+}
+
+function startStoryBlock(blockNum) {
+    if (!isStoryBlockUnlocked(blockNum)) return;
+    const story = storyMeta[blockNum];
+    if (!story) return;
+
+    flowState = {
+        mode: 'storyBlock',
+        blockNum,
+        stage: 'story',
+        questionIndex: 0,
+        correctCount: 0,
+        totalSlides: 1 + story.questions.length
+    };
+
+    if (activePage !== 'page-lesson') {
+        goToPage('page-lesson', 'forward');
+    }
+    window.scrollTo(0, 0);
+    renderFlowStage();
+}
+
+function startFinalStory() {
+    if (!isFinalStoryUnlocked()) return;
+    const story = (typeof finalStory !== 'undefined') ? finalStory : null;
+    if (!story) return;
+
+    flowState = {
+        mode: 'finalStory',
+        stage: 'story',
+        questionIndex: 0,
+        correctCount: 0,
+        totalSlides: 1 + story.questions.length
+    };
+
+    if (activePage !== 'page-lesson') {
+        goToPage('page-lesson', 'forward');
+    }
+    window.scrollTo(0, 0);
+    renderFlowStage();
+}
+
+function renderStorySlide() {
+    const story = getCurrentStory();
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+    const storyWords = getStoryWords();
+    const isFinal = flowState.mode === 'finalStory';
+
+    const sentencesHtml = story.sentences.map(s => `
+        <p class="story-sentence-en">${highlightStoryWords(s.en, storyWords)}</p>
+        <p class="story-sentence-hi">${s.hi}</p>
+    `).join('');
+
+    stage.innerHTML = `
+        <div class="story-card">
+            <div class="story-card-top">
+                <h3 class="story-title">${isFinal ? '🏆' : '📖'} ${story.title}</h3>
+                <button class="audio-btn story-narrate-btn" aria-label="Read story aloud" onclick="narrateStory()">🔊</button>
+            </div>
+            <p class="story-hint">Tap any word for its meaning.</p>
+            <div class="story-body">${sentencesHtml}</div>
+            <div id="story-word-popover" class="story-word-popover" style="display:none;"></div>
+        </div>
+    `;
+    action.innerHTML = `<button class="flow-primary-btn" onclick="startStoryQuestions()">Continue to Questions ▶</button>`;
+}
+
+// Wraps any word in the sentence that belongs to this story's vocabulary
+// in a tappable span, so the learner can check its meaning inline.
+function highlightStoryWords(sentence, storyWords) {
+    const wordSet = new Map();
+    storyWords.forEach(w => wordSet.set(w.word.toLowerCase(), w.word));
+
+    return sentence.split(/(\s+)/).map(token => {
+        const stripped = token.replace(/[.,!?]/g, '');
+        const match = wordSet.get(stripped.toLowerCase());
+        if (!match) return token;
+        const trailingPunct = token.slice(stripped.length);
+        const safeWord = match.replace(/'/g, "\\'");
+        return `<span class="story-word" onclick="showStoryWordPopover('${safeWord}')">${stripped}</span>${trailingPunct}`;
+    }).join('');
+}
+
+function showStoryWordPopover(wordText) {
+    const storyWords = getStoryWords();
+    const found = storyWords.find(w => w.word.toLowerCase() === wordText.toLowerCase());
+    const popover = document.getElementById('story-word-popover');
+    if (!popover || !found) return;
+
+    const safeWord = found.word.replace(/'/g, "\\'");
+    popover.style.display = 'block';
+    popover.innerHTML = `
+        <div class="story-popover-word">${found.word}</div>
+        <div class="pronunciation">🗣️ ${found.pron}</div>
+        <div class="meaning">👉 ${found.meaning}</div>
+        <button class="audio-btn-small" aria-label="Play pronunciation" onclick="speak('${safeWord}')">🔊</button>
+    `;
+    speak(found.word);
+}
+
+function narrateStory() {
+    if (audioSettings.muted) return;
+    const story = getCurrentStory();
+    if (!story || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    story.sentences.forEach((s, i) => {
+        const utter = new SpeechSynthesisUtterance(s.en);
+        utter.lang = 'en-IN';
+        if (cachedIndianVoice) utter.voice = cachedIndianVoice;
+        utter.rate = audioSettings.rate;
+        window.speechSynthesis.speak(utter);
+    });
+}
+
+function startStoryQuestions() {
+    flowState.stage = 'questions';
+    flowState.questionIndex = 0;
+    renderFlowStage();
+}
+
+function renderStoryQuestionSlide() {
+    const story = getCurrentStory();
+    const q = story.questions[flowState.questionIndex];
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+
+    stage.innerHTML = `
+        <div class="drill-card">
+            <div class="drill-label">Question ${flowState.questionIndex + 1} of ${story.questions.length}</div>
+            <p class="story-question-text">${q.q}</p>
+            <div class="drill-options" id="drill-options"></div>
+        </div>
+    `;
+    action.innerHTML = '';
+
+    const optionsEl = document.getElementById('drill-options');
+    shuffle([...q.options]).forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'drill-option-btn';
+        btn.innerText = opt;
+        btn.onclick = () => checkStoryQuestionAnswer(btn, opt, q.correct, optionsEl);
+        optionsEl.appendChild(btn);
+    });
+}
+
+function checkStoryQuestionAnswer(btn, selected, correct, optionsEl) {
+    const allBtns = optionsEl.querySelectorAll('.drill-option-btn');
+    allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.innerText === correct) b.classList.add('correct');
+    });
+
+    if (selected === correct) {
+        flowState.correctCount++;
+        addXP(5);
+        hapticSuccess();
+        playCorrectChime();
+    } else {
+        btn.classList.add('wrong');
+        playWrongBuzz();
+    }
+
+    const action = document.getElementById('lesson-flow-action');
+    action.innerHTML = `<button class="flow-primary-btn" onclick="nextStoryQuestion()">Continue ▶</button>`;
+}
+
+function nextStoryQuestion() {
+    const story = getCurrentStory();
+    flowState.questionIndex++;
+    if (flowState.questionIndex >= story.questions.length) {
+        finishStoryFlow();
+    } else {
+        renderFlowStage();
+    }
+}
+
+function finishStoryFlow() {
+    if (flowState.mode === 'finalStory') {
+        markFinalStoryComplete();
+    } else {
+        markStoryBlockComplete(flowState.blockNum);
+    }
+    flowState.stage = 'summary';
+    renderFlowStage();
+}
+
+function renderStorySummary() {
+    const story = getCurrentStory();
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+    const total = story.questions.length;
+    const accuracy = total > 0 ? Math.round((flowState.correctCount / total) * 100) : 100;
+
+    if (flowState.mode === 'finalStory') {
+        stage.innerHTML = `
+            <div class="summary-card certificate-card">
+                <div class="summary-emoji">🏆</div>
+                <h2 class="summary-accuracy">${story.certificateTitle || 'A1 English Complete!'}</h2>
+                <p class="text-muted">${story.certificateMessage || "You've completed the course."}</p>
+                <p class="text-muted">${flowState.correctCount}/${total} correct</p>
+            </div>
+        `;
+    } else {
+        stage.innerHTML = `
+            <div class="summary-card">
+                <div class="summary-emoji">${accuracy === 100 ? '🏆' : accuracy >= 50 ? '🎉' : '💪'}</div>
+                <h2 class="summary-accuracy">Story Complete!</h2>
+                <p class="text-muted">${story.title} · ${flowState.correctCount}/${total} correct</p>
+            </div>
+        `;
+    }
+    action.innerHTML = `<button class="flow-primary-btn" onclick="finishAndReturn()">Done</button>`;
 }
 
 // Initialize App
 applyTheme(loadTheme());
-renderCategoriesPage();
-setupSwipeGestures();
+updateAudioControlUI();
+renderLessonsPage();
 maybeShowOnboarding();
+
+// ===== PREVIEW MODE OVERRIDES =====
+    // Unlock all stories and sentence drills regardless of lesson completion,
+    // for preview/testing purposes only.
+
+    isStoryBlockUnlocked = function(blockNum) { return true; };
+    isFinalStoryUnlocked = function() { return true; };
+
+    renderLessonRow = function(n) {
+        const words = courseData[n] || [];
+        const complete = isLessonComplete(n);
+        const drillDone = isSentenceDrillComplete(n);
+        const meta = (typeof lessonMeta !== 'undefined' && lessonMeta[n]) || {};
+        const previewRows = words.map(w => `
+            <div class="lesson-preview-word">
+                <span class="lpw-word">${w.word}</span>
+                <span class="lpw-meaning">${w.meaning}</span>
+            </div>
+        `).join('');
+
+        let rowHtml = `
+            <div class="lesson-row ${complete ? 'is-complete' : ''}">
+                <div class="lesson-row-main">
+                    <span class="lesson-row-status">${complete ? '✅' : '⭕'}</span>
+                    <div class="lesson-row-info">
+                        <div class="lesson-row-title">Lesson ${n}${meta.title ? ': ' + meta.title : ''}</div>
+                        <div class="lesson-row-sub">${words.length} word${words.length > 1 ? 's' : ''}</div>
+                    </div>
+                    <button class="lesson-preview-toggle" onclick="toggleLessonPreview(${n}, this)" aria-label="Preview words in this lesson">▼</button>
+                </div>
+                <div class="lesson-preview-panel" id="lesson-preview-${n}" style="display:none;">
+                    ${previewRows}
+                </div>
+                <button class="lesson-row-start-btn" onclick='startLessonFlow(${n})'>${complete ? 'Review' : 'Start'} ▶</button>
+            </div>
+        `;
+
+        rowHtml += `
+        <div class="sentence-drill-row ${drillDone ? 'is-complete' : ''}">
+            <div class="lesson-row-main">
+                <span class="lesson-row-status">${drillDone ? '✅' : '📝'}</span>
+                <div class="lesson-row-info">
+                    <div class="lesson-row-title">Sentence Drill · Lesson ${n}</div>
+                    <div class="lesson-row-sub">Optional practice (Preview: unlocked)</div>
+                </div>
+            </div>
+            <button class="lesson-row-start-btn" onclick='startSentenceDrill(${n})'>${drillDone ? 'Review' : 'Start'} ▶</button>
+        </div>
+        `;
+
+        return rowHtml;
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof renderLessonsPage === 'function') {
+            try { renderLessonsPage(); } catch (e) { /* ignore if not ready yet */ }
+        }
+    });

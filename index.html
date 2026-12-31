@@ -6,23 +6,23 @@
     <title>English Learner - Lesson by Lesson</title>
 
     <!-- PWA: manifest + theme -->
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#15171f">
 
     <!-- iOS install support (Safari ignores manifest for some of this) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="English Learner">
-    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
 
     <!-- Android/Chrome install icon -->
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
@@ -30,6 +30,17 @@
     <!-- Main App Header -->
     <header>
         <h2 style="margin:0;">📚 English Learner</h2>
+        <div class="header-audio-controls">
+            <div class="speed-dropdown-wrap">
+                <button id="speed-btn" class="speed-btn" onclick="toggleSpeedMenu()" aria-label="Audio speed" aria-haspopup="true" aria-expanded="false">1x ▾</button>
+                <div id="speed-menu" class="speed-menu" style="display:none;">
+                    <button onclick="setAudioSpeed(0.7)">0.7x</button>
+                    <button onclick="setAudioSpeed(0.85)">0.85x</button>
+                    <button onclick="setAudioSpeed(1)">1x</button>
+                </div>
+            </div>
+            <button id="mute-toggle-btn" class="mute-toggle-btn" onclick="toggleGlobalMute()" aria-label="Mute audio">🔊</button>
+        </div>
         <button id="theme-toggle-btn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Switch to light theme">☀️</button>
     </header>
 
@@ -43,32 +54,38 @@
     <!-- Learn Section -->
     <div id="learn-section" class="content-section active">
 
+        <div class="learn-mode-toggle">
+            <button id="learn-mode-vocab-btn" class="learn-mode-btn active" onclick="switchLearnMode('vocab')">📖 Vocabulary</button>
+            <button id="learn-mode-grammar-btn" class="learn-mode-btn" onclick="switchLearnMode('grammar')">🔤 Grammar</button>
+        </div>
+
+        <!-- Grammar mode: basic topic list, no lesson content yet -->
+        <div id="grammar-page" class="learn-page" style="display:none;">
+            <div class="grammar-topic-list">
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">🔁</span><div><div class="grammar-topic-title">Hindi → English Word Order</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">🏷️</span><div><div class="grammar-topic-title">Parts of Speech</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">🧱</span><div><div class="grammar-topic-title">Basic Sentence Patterns</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">📋</span><div><div class="grammar-topic-title">Verb Tables</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">🔢</span><div><div class="grammar-topic-title">Singular &amp; Plural</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">⏳</span><div><div class="grammar-topic-title">Tenses Timeline</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+                <div class="grammar-topic-card"><span class="grammar-topic-icon">✂️</span><div><div class="grammar-topic-title">Contractions (don't, can't)</div><div class="grammar-topic-sub">Coming soon</div></div></div>
+            </div>
+        </div>
+
         <div id="learn-pages" class="learn-pages">
 
-            <!-- PAGE 1: Category grid -->
-            <div id="page-categories" class="learn-page active">
+            <!-- PAGE 1: Flat lesson list (Lesson 1 -> Lesson 100), with a
+                 Sentence Drill row after each completed lesson and a Story
+                 checkpoint row after every 6th lesson, plus a final
+                 graduation story at the very bottom. -->
+            <div id="page-lessons" class="learn-page active">
                 <div id="continue-card-wrap"></div>
-                <div id="category-list"></div>
+                <div id="lessons-list" class="category-lesson-list"></div>
             </div>
 
-            <!-- PAGE 2: Category detail - list of lessons in this category -->
-            <div id="page-category-detail" class="learn-page">
-                <button class="mini-btn page-back-btn" onclick="goToCategories()">← Categories</button>
-
-                <div class="category-detail-header">
-                    <span id="category-detail-icon" class="category-icon"></span>
-                    <div>
-                        <div id="category-detail-title" class="category-title"></div>
-                        <div id="category-detail-sub" class="category-sub"></div>
-                    </div>
-                </div>
-
-                <button class="category-quiz-all-btn" onclick="quizCategory(currentCategoryId)" disabled title="Coming once category story-tests are built">📖 Test This Category (coming soon)</button>
-
-                <div id="category-lesson-list" class="category-lesson-list"></div>
-            </div>
-
-            <!-- PAGE 3: Lesson Flow - intro cards, drills, then summary -->
+            <!-- PAGE 2: Lesson Flow - intro cards, drills, match, sentence
+                 drill, and story checkpoints all render into this same
+                 shared stage. -->
             <div id="page-lesson" class="learn-page">
                 <div class="lesson-flow-topbar">
                     <button class="lesson-flow-quit" onclick="quitFlow()" aria-label="Exit lesson">✕</button>
@@ -147,21 +164,49 @@
 
     <!-- Vault Section -->
     <div id="vault-section" class="content-section">
-        <div class="vault-placeholder">
+        <div id="vault-count-bar" class="vault-count-bar"></div>
+        <div id="vault-empty" class="vault-placeholder" style="display:none;">
             <div class="vault-placeholder-icon">🗂️</div>
-            <h3>Your Word Vault</h3>
-            <p class="text-muted">Words you've completed will collect here — one row per word, with meaning, audio, and bookmarking.</p>
-            <p class="text-muted vault-placeholder-note">Coming once the new lesson flow is wired up.</p>
+            <h3>Your Word Vault is empty</h3>
+            <p class="text-muted">Finish a lesson in the Learn tab and its words will land here.</p>
         </div>
+        <div id="vault-list" class="vault-list"></div>
     </div>
 
     <!-- Profile Section -->
     <div id="profile-section" class="content-section">
-        <div class="vault-placeholder">
-            <div class="vault-placeholder-icon">👤</div>
-            <h3>Your Profile</h3>
-            <p class="text-muted">Streak and overall completion percentage will live here.</p>
-            <p class="text-muted vault-placeholder-note">Coming once the new lesson flow is wired up.</p>
+        <div class="profile-card">
+            <div class="profile-streaks-row">
+                <div class="profile-streak-badge">
+                    <span id="profile-streak-emoji">🔥</span>
+                    <span id="profile-streak-count">0</span>
+                    <span class="profile-streak-label">day streak</span>
+                </div>
+                <div class="profile-streak-badge profile-super-streak-badge">
+                    <span id="profile-super-streak-emoji">⭐</span>
+                    <span id="profile-super-streak-count">0</span>
+                    <span class="profile-streak-label">super streak</span>
+                </div>
+            </div>
+
+            <div class="profile-xp-badge">
+                <span>✨</span>
+                <span id="profile-xp-count">0</span>
+                <span class="profile-xp-label">XP</span>
+            </div>
+
+            <div class="profile-ring-wrap">
+                <svg class="profile-ring" viewBox="0 0 120 120">
+                    <circle class="profile-ring-track" cx="60" cy="60" r="52"></circle>
+                    <circle id="profile-ring-fill" class="profile-ring-fill" cx="60" cy="60" r="52"></circle>
+                </svg>
+                <div class="profile-ring-label">
+                    <span id="profile-pct-text">0%</span>
+                    <span class="profile-ring-sub">complete</span>
+                </div>
+            </div>
+
+            <div id="profile-words-text" class="profile-words-text">0 / 940 words completed</div>
         </div>
     </div>
 
@@ -188,13 +233,13 @@
         </button>
     </nav>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
 <script>
   // Register service worker for offline support + installability
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch((err) => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
         console.warn('Service worker registration failed:', err);
       });
     });
