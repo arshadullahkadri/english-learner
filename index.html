@@ -47,17 +47,10 @@
             <button id="learn-mode-grammar-btn" class="learn-mode-btn" onclick="switchLearnMode('grammar')">🔤 Grammar</button>
         </div>
 
-        <!-- Grammar mode: basic topic list, no lesson content yet -->
+        <!-- Grammar mode: A1 Hinglish grammar concepts, lessons, and concept tests -->
         <div id="grammar-page" class="learn-page" style="display:none;">
-            <div class="grammar-topic-list">
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">🔁</span><div><div class="grammar-topic-title">Hindi → English Word Order</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">🏷️</span><div><div class="grammar-topic-title">Parts of Speech</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">🧱</span><div><div class="grammar-topic-title">Basic Sentence Patterns</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">📋</span><div><div class="grammar-topic-title">Verb Tables</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">🔢</span><div><div class="grammar-topic-title">Singular &amp; Plural</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">⏳</span><div><div class="grammar-topic-title">Tenses Timeline</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-                <div class="grammar-topic-card"><span class="grammar-topic-icon">✂️</span><div><div class="grammar-topic-title">Contractions (don't, can't)</div><div class="grammar-topic-sub">Coming soon</div></div></div>
-            </div>
+            <div id="grammar-continue-wrap"></div>
+            <div id="grammar-concept-list" class="grammar-concept-list"></div>
         </div>
 
         <div id="learn-pages" class="learn-pages">
@@ -246,6 +239,7 @@
     </nav>
 
 <script src="./data.js"></script>
+<script src="./grammar-data.js"></script>
 <script src="./app.js"></script>
 <script>
   // Register service worker for offline support + installability
