@@ -1,5 +1,5 @@
 // Bump this on every deploy that changes any cached file — it forces old caches to be replaced.
-const CACHE_VERSION = 'english-learner-v3';
+const CACHE_VERSION = 'english-learner-v4';
 const CACHE_NAME = `${CACHE_VERSION}`;
 
 const APP_SHELL = [

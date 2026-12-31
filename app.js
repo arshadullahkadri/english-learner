@@ -1412,7 +1412,10 @@ function currentSlideNumber() {
     if (!flowState) return 0;
     if (flowState.mode === 'game') return flowState.drillIndex + 1;
     if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
-        return flowState.stage === 'story' ? 1 : (2 + flowState.questionIndex);
+        if (flowState.stage === 'story') {
+            return flowState.resumeQuestionIndex != null ? (2 + flowState.resumeQuestionIndex) : 1;
+        }
+        return 2 + flowState.questionIndex;
     }
     return flowState.completedSteps + 1;
 }
@@ -2164,6 +2167,8 @@ function startStoryBlock(blockNum) {
         blockNum,
         stage: 'story',
         questionIndex: 0,
+        resumeQuestionIndex: null,
+        questionStates: {},
         correctCount: 0,
         totalSlides: 1 + story.questions.length
     };
@@ -2185,6 +2190,8 @@ function startFinalStory() {
         mode: 'finalStory',
         stage: 'story',
         questionIndex: 0,
+        resumeQuestionIndex: null,
+        questionStates: {},
         correctCount: 0,
         totalSlides: 1 + story.questions.length
     };
@@ -2220,7 +2227,9 @@ function renderStorySlide() {
             <div id="story-word-popover" class="story-word-popover" style="display:none;"></div>
         </div>
     `;
-    action.innerHTML = `<button class="flow-primary-btn" onclick="startStoryQuestions()">Continue to Questions ▶</button>`;
+    const resumeIdx = flowState.resumeQuestionIndex;
+    const btnLabel = resumeIdx != null ? `Continue to Question ${resumeIdx + 1} ▶` : 'Continue to Questions ▶';
+    action.innerHTML = `<button class="flow-primary-btn" onclick="startStoryQuestions()">${btnLabel}</button>`;
 }
 
 // Wraps any word in the sentence that belongs to this story's vocabulary
@@ -2271,44 +2280,134 @@ function narrateStory() {
 }
 
 function startStoryQuestions() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     flowState.stage = 'questions';
-    flowState.questionIndex = 0;
+    if (flowState.resumeQuestionIndex != null) {
+        flowState.questionIndex = flowState.resumeQuestionIndex;
+        flowState.resumeQuestionIndex = null;
+    } else {
+        flowState.questionIndex = 0;
+    }
     renderFlowStage();
+}
+
+function backToStory() {
+    if (!flowState || flowState.stage !== 'questions') return;
+    flowState.resumeQuestionIndex = flowState.questionIndex;
+    flowState.stage = 'story';
+    renderFlowStage();
+}
+
+function renderStoryActionBar(showContinue) {
+    const action = document.getElementById('lesson-flow-action');
+    if (!action) return;
+    if (showContinue) {
+        action.innerHTML = `
+            <div class="flow-action-row">
+                <button class="flow-back-btn" onclick="backToStory()" aria-label="Back to story">◀ Story</button>
+                <button class="flow-primary-btn" onclick="nextStoryQuestion()">Continue ▶</button>
+            </div>
+        `;
+    } else {
+        action.innerHTML = `
+            <div class="flow-action-row">
+                <button class="flow-back-btn" onclick="backToStory()" aria-label="Back to story">◀ Story</button>
+            </div>
+        `;
+    }
 }
 
 function renderStoryQuestionSlide() {
     const story = getCurrentStory();
-    const q = story.questions[flowState.questionIndex];
+    const idx = flowState.questionIndex;
+    const q = story.questions[idx];
+    const qType = q.type || 'mcq';
     const stage = document.getElementById('lesson-flow-stage');
-    const action = document.getElementById('lesson-flow-action');
+
+    if (!flowState.questionStates) flowState.questionStates = {};
+    if (!flowState.questionStates[idx]) {
+        const opts = qType === 'tf' ? ['True', 'False'] : shuffle([...q.options]);
+        flowState.questionStates[idx] = { shuffledOptions: opts, selected: null, isCorrect: false };
+    }
+    const qState = flowState.questionStates[idx];
+
+    const typeBadges = {
+        mcq: 'Multiple Choice',
+        fill: 'Fill in the Blank',
+        translation: 'Translation',
+        tf: 'True or False'
+    };
+    const badge = typeBadges[qType] || 'Question';
+
+    let promptHtml = '';
+    if (qType === 'fill') {
+        promptHtml = `
+            <div class="sentence-fill-box">
+                <div class="sentence-fill-en">${q.q}</div>
+                ${q.hi ? `<div class="sentence-fill-hi">${q.hi}</div>` : ''}
+            </div>
+        `;
+    } else if (qType === 'translation') {
+        promptHtml = `
+            <div class="sentence-fill-box">
+                <div class="sentence-fill-en">${q.q}</div>
+                ${q.promptLabel ? `<div class="sentence-fill-hi">${q.promptLabel}</div>` : `<div class="sentence-fill-hi">Choose the matching English sentence</div>`}
+            </div>
+        `;
+    } else if (qType === 'tf') {
+        const cleanText = q.q.replace(/^True or False:\s*/i, '');
+        promptHtml = `<p class="story-question-text">${cleanText}</p>`;
+    } else {
+        promptHtml = `<p class="story-question-text">${q.q}</p>`;
+    }
 
     stage.innerHTML = `
         <div class="drill-card">
-            <div class="drill-label">Question ${flowState.questionIndex + 1} of ${story.questions.length}</div>
-            <p class="story-question-text">${q.q}</p>
-            <div class="drill-options" id="drill-options"></div>
+            <div class="drill-label">Question ${idx + 1} of ${story.questions.length} · ${badge}</div>
+            ${promptHtml}
+            <div class="drill-options ${qType === 'tf' ? 'drill-options-tf' : ''}" id="drill-options"></div>
         </div>
     `;
-    action.innerHTML = '';
 
     const optionsEl = document.getElementById('drill-options');
-    shuffle([...q.options]).forEach(opt => {
+    const alreadyAnswered = qState.selected !== null;
+
+    qState.shuffledOptions.forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'drill-option-btn';
         btn.innerText = opt;
-        btn.onclick = () => checkStoryQuestionAnswer(btn, opt, q.correct, optionsEl);
+        btn.dataset.value = opt;
+        if (alreadyAnswered) {
+            btn.disabled = true;
+            if (opt === q.correct) btn.classList.add('correct');
+            else if (opt === qState.selected && !qState.isCorrect) btn.classList.add('wrong');
+        } else {
+            btn.onclick = () => checkStoryQuestionAnswer(btn, opt, q.correct, optionsEl);
+        }
         optionsEl.appendChild(btn);
     });
+
+    renderStoryActionBar(alreadyAnswered);
 }
 
 function checkStoryQuestionAnswer(btn, selected, correct, optionsEl) {
+    const idx = flowState.questionIndex;
+    const qState = flowState.questionStates && flowState.questionStates[idx];
+    if (qState && qState.selected !== null) return;
+
     const allBtns = optionsEl.querySelectorAll('.drill-option-btn');
     allBtns.forEach(b => {
         b.disabled = true;
-        if (b.innerText === correct) b.classList.add('correct');
+        if ((b.dataset.value || b.innerText) === correct) b.classList.add('correct');
     });
 
-    if (selected === correct) {
+    const isCorrect = selected === correct;
+    if (qState) {
+        qState.selected = selected;
+        qState.isCorrect = isCorrect;
+    }
+
+    if (isCorrect) {
         flowState.correctCount++;
         addXP(5);
         hapticSuccess();
@@ -2318,8 +2417,7 @@ function checkStoryQuestionAnswer(btn, selected, correct, optionsEl) {
         playWrongBuzz();
     }
 
-    const action = document.getElementById('lesson-flow-action');
-    action.innerHTML = `<button class="flow-primary-btn" onclick="nextStoryQuestion()">Continue ▶</button>`;
+    renderStoryActionBar(true);
 }
 
 function nextStoryQuestion() {
