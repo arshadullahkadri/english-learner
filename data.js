@@ -543,10 +543,71 @@ sentences: [
 { en: "She is a very happy girl.", hi: "Woh ek bahut happy ladki hai." }
 ],
 questions: [
-{ q: "Who helps the girl learn?", options: ["The teacher", "The family", "The boy", "The friend"], correct: "The teacher" },
-{ q: "What does the girl do in the night?", options: ["Walk to school", "Go to sleep", "Make food", "Drink water"], correct: "Go to sleep" },
-{ q: "Who does she read the book with?", options: ["The family", "The teacher", "The friend", "The boy"], correct: "The friend" }
-]
+      {
+          "type": "mcq",
+          "q": "Who helps the girl learn at school?",
+          "options": [
+              "The teacher",
+              "The dog",
+              "The monkey",
+              "The king"
+          ],
+          "correct": "The teacher"
+      },
+      {
+          "type": "fill",
+          "q": "She can walk to _____ in the day.",
+          "hi": "Woh din mein chalkar school ja sakti hai.",
+          "options": [
+              "school",
+              "market",
+              "park",
+              "river"
+          ],
+          "correct": "school"
+      },
+      {
+          "type": "tf",
+          "q": "The girl reads the book with her friend.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Family achha khana bana sakti hai.",
+          "options": [
+              "The family can make good food.",
+              "The family is very small.",
+              "The girl walks to school.",
+              "She goes to sleep at night."
+          ],
+          "correct": "The family can make good food."
+      },
+      {
+          "type": "fill",
+          "q": "She is small, but she can help make the _____.",
+          "hi": "Woh chhoti hai, par woh khana banane mein help kar sakti hai.",
+          "options": [
+              "food",
+              "book",
+              "pen",
+              "water"
+          ],
+          "correct": "food"
+      },
+      {
+          "type": "tf",
+          "q": "In the night, the girl goes to school.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[7] = [
 {
@@ -1079,10 +1140,70 @@ sentences: [
 { en: "The boy is happy because he had a good time in the park today.", hi: "Ladka happy hai kyunki aaj park mein uska time achha beeta." }
 ],
 questions: [
-{ q: "What does the mother have in the red box?", options: ["A small bird", "Food", "A blue shoe", "Water"], correct: "Food" },
-{ q: "Where does the family sit?", options: ["In the house", "Under the tree", "On the table", "In the car"], correct: "Under the tree" },
-{ q: "Why is the boy happy at the end?", options: ["Because he had a good time", "Because he is hot", "Because the door is close", "Because he is sad"], correct: "Because he had a good time" }
-]
+      {
+          "type": "mcq",
+          "q": "What color is the family's big dog?",
+          "options": [
+              "Red",
+              "Blue",
+              "Black",
+              "Yellow"
+          ],
+          "correct": "Red"
+      },
+      {
+          "type": "fill",
+          "q": "The mother and the father sit on a blue _____ under the tree.",
+          "hi": "Mother aur father tree ke under ek blue chair par baithte hain.",
+          "options": [
+              "chair",
+              "bed",
+              "rock",
+              "boat"
+          ],
+          "correct": "chair"
+      },
+      {
+          "type": "tf",
+          "q": "The mother has a red box with an apple and cold milk.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Ab ladke ko bahut garmi lag rahi hai.",
+          "options": [
+              "Now the boy is very hot.",
+              "The boy is very cold.",
+              "The dog runs very fast.",
+              "The family goes home."
+          ],
+          "correct": "Now the boy is very hot."
+      },
+      {
+          "type": "mcq",
+          "q": "Where is the small bird in the park?",
+          "options": [
+              "In the tall tree",
+              "In the red box",
+              "Under the blue chair",
+              "Inside the house"
+          ],
+          "correct": "In the tall tree"
+      },
+      {
+          "type": "tf",
+          "q": "In the morning, the family walks home.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[13] = [
 {
@@ -1613,10 +1734,71 @@ sentences: [
 { en: "The day is long and the work is hard, but he is happy because he helps a small animal today.", hi: "Din long hai aur work hard hai, par woh happy hai kyunki aaj usne ek small animal ki help ki." }
 ],
 questions: [
-{ q: "What does the boy always do before school?", options: ["Walk to the park", "Go to sleep", "Buy bread", "Wash hands"], correct: "Walk to the park" },
-{ q: "Why is the bird sad?", options: ["Because the sun is hot", "Because it is angry", "Because it needs food and is tired", "Because it has no money"], correct: "Because it needs food and is tired" },
-{ q: "What does the boy give the bird?", options: ["Bread", "Milk", "A new shoe", "Water"], correct: "Bread" }
-]
+      {
+          "type": "mcq",
+          "q": "Where does the boy always walk before school?",
+          "options": [
+              "To the park",
+              "To the market",
+              "To the river",
+              "To the shop"
+          ],
+          "correct": "To the park"
+      },
+      {
+          "type": "fill",
+          "q": "The bird is tired and _____.",
+          "hi": "Bird tired aur sad hai.",
+          "options": [
+              "sad",
+              "angry",
+              "cold",
+              "hungry"
+          ],
+          "correct": "sad"
+      },
+      {
+          "type": "tf",
+          "q": "The boy takes bread out of a red box for the bird.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Bird saari bread kha leti hai.",
+          "options": [
+              "The bird eats all the bread.",
+              "The boy eats all the bread.",
+              "The bird flies away fast.",
+              "The boy sits under a tree."
+          ],
+          "correct": "The bird eats all the bread."
+      },
+      {
+          "type": "fill",
+          "q": "You are a good _____, the bird says.",
+          "hi": "Tum ek achhe friend ho, bird kehti hai.",
+          "options": [
+              "friend",
+              "teacher",
+              "doctor",
+              "king"
+          ],
+          "correct": "friend"
+      },
+      {
+          "type": "tf",
+          "q": "The bird tells the boy that he is a bad boy.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[19] = [
 {
@@ -2168,10 +2350,93 @@ sentences: [
 { en: "The dog gets a big plate of meat.", hi: "Dog ko meat ki ek badi plate milti hai." }
 ],
 questions: [
-{ q: "What does the mother cook in the kitchen?", options: ["Eggs and rice", "Bread and fruit", "Meat and fish", "Apples and milk"], correct: "Eggs and rice" },
-{ q: "What does the sister wear to the shop?", options: ["A black shoe", "A new yellow shirt", "A red hat", "A brown dress"], correct: "A new yellow shirt" },
-{ q: "Who goes with the brother and sister to the shop?", options: ["The mother", "The father", "The old man", "The dog"], correct: "The dog" }
-]
+      {
+          "type": "mcq",
+          "q": "What does the mother cook for breakfast?",
+          "options": [
+              "Eggs and rice",
+              "Bread and soup",
+              "Apples and milk",
+              "Cake and juice"
+          ],
+          "correct": "Eggs and rice"
+      },
+      {
+          "type": "fill",
+          "q": "The sister wears a new _____ shirt.",
+          "hi": "Sister ek new yellow shirt pehanti hai.",
+          "options": [
+              "yellow",
+              "red",
+              "blue",
+              "pink"
+          ],
+          "correct": "yellow"
+      },
+      {
+          "type": "tf",
+          "q": "A big brown dog walks with the brother and sister to the shop.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Town ki shop par jao aur food khareedo.",
+          "options": [
+              "Go to the shop in the town and buy food.",
+              "Sit by the table and eat rice.",
+              "Open the door and run outside.",
+              "Give the food to the dog."
+          ],
+          "correct": "Go to the shop in the town and buy food."
+      },
+      {
+          "type": "mcq",
+          "q": "Who stands by the table inside the shop?",
+          "options": [
+              "An old man",
+              "A young nurse",
+              "A tall doctor",
+              "A smart king"
+          ],
+          "correct": "An old man"
+      },
+      {
+          "type": "fill",
+          "q": "They give the _____ to the old man.",
+          "hi": "Woh use money dete hain.",
+          "options": [
+              "money",
+              "book",
+              "water",
+              "eggs"
+          ],
+          "correct": "money"
+      },
+      {
+          "type": "translation",
+          "q": "Mother happy hai.",
+          "options": [
+              "The mother is happy.",
+              "The mother is tired.",
+              "The dog is hungry.",
+              "The shop is closed."
+          ],
+          "correct": "The mother is happy."
+      },
+      {
+          "type": "tf",
+          "q": "At home, the dog gets a small cup of milk.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[25] = [
 {
@@ -2737,10 +3002,93 @@ sentences: [
 { en: "It was a long day, but it was a good idea.", hi: "Yeh ek long day tha, par yeh ek good idea tha." }
 ],
 questions: [
-{ q: "How did the man and the child travel to the river?", options: ["By train", "By bus", "By a red car", "They walked"], correct: "By bus" },
-{ q: "Where did the child sit in the boat?", options: ["In the back", "In the front", "On the side", "On a rock"], correct: "In the front" },
-{ q: "What will they climb to tomorrow morning?", options: ["The house", "The sun", "The snow and ice", "The clouds"], correct: "The snow and ice" }
-]
+      {
+          "type": "mcq",
+          "q": "How do the man and the child travel to the river first?",
+          "options": [
+              "By bus",
+              "By train",
+              "By car",
+              "By horse"
+          ],
+          "correct": "By bus"
+      },
+      {
+          "type": "fill",
+          "q": "They bought two _____ from a worker in the office.",
+          "hi": "Unhone office mein ek worker se do tickets khareede.",
+          "options": [
+              "tickets",
+              "apples",
+              "coats",
+              "maps"
+          ],
+          "correct": "tickets"
+      },
+      {
+          "type": "tf",
+          "q": "The child sees a fish swim in the river water.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Unhone boat ko pani mein push kiya.",
+          "options": [
+              "They pushed the boat into the water.",
+              "They pulled the bus on the road.",
+              "They climbed up the big rock.",
+              "They slept by the warm fire."
+          ],
+          "correct": "They pushed the boat into the water."
+      },
+      {
+          "type": "mcq",
+          "q": "What color is the small boat at the river?",
+          "options": [
+              "Brown",
+              "White",
+              "Yellow",
+              "Black"
+          ],
+          "correct": "Brown"
+      },
+      {
+          "type": "fill",
+          "q": "In the evening, they stopped at a small _____.",
+          "hi": "Evening mein, woh ek chhoti fire ke paas ruke.",
+          "options": [
+              "fire",
+              "shop",
+              "bridge",
+              "house"
+          ],
+          "correct": "fire"
+      },
+      {
+          "type": "translation",
+          "q": "Main bahut tired hoon, child ne kaha.",
+          "options": [
+              "I am so tired, the child said.",
+              "I want to swim, the child said.",
+              "Look at the bird, the man said.",
+              "The mountain is small, the man said."
+          ],
+          "correct": "I am so tired, the child said."
+      },
+      {
+          "type": "tf",
+          "q": "At night, they slept inside a big hotel.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[31] = [
 {
@@ -3313,10 +3661,93 @@ sentences: [
 { en: "But he is happy because the family is with him, and he is well.", hi: "Par woh happy hai kyunki family uske saath hai, aur woh well (theek) hai." }
 ],
 questions: [
-{ q: "Where did the family travel to in the morning?", options: ["The city", "The hospital", "The old farm", "The river"], correct: "The old farm" },
-{ q: "Why did the boy fall from the tree?", options: ["He put his foot on wet dirt", "The dog pushed him", "The bird hit him", "The tree was dry"], correct: "He put his foot on wet dirt" },
-{ q: "Who helped the boy at the hospital?", options: ["The father", "A tall woman doctor", "The boss", "A worker"], correct: "A tall woman doctor" }
-]
+      {
+          "type": "mcq",
+          "q": "How did the family travel to the farm in the morning?",
+          "options": [
+              "By train",
+              "By bus",
+              "By boat",
+              "By horse"
+          ],
+          "correct": "By train"
+      },
+      {
+          "type": "fill",
+          "q": "They saw a big brown _____, a black dog, and a small white cat.",
+          "hi": "Unhone ek bada brown horse, ek black dog, aur ek chhoti white cat dekhi.",
+          "options": [
+              "horse",
+              "bird",
+              "fish",
+              "frog"
+          ],
+          "correct": "horse"
+      },
+      {
+          "type": "tf",
+          "q": "The boy climbed a tall tree and fell on a big rock.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Usne apni arm break kar li.",
+          "options": [
+              "He broke the arm.",
+              "He washed his hand.",
+              "He caught the bird.",
+              "He threw the wood."
+          ],
+          "correct": "He broke the arm."
+      },
+      {
+          "type": "mcq",
+          "q": "Who fixed the boy's arm at the hospital?",
+          "options": [
+              "A tall woman doctor",
+              "An old farmer",
+              "A young soldier",
+              "A kind baker"
+          ],
+          "correct": "A tall woman doctor"
+      },
+      {
+          "type": "fill",
+          "q": "In the evening, they traveled home by _____.",
+          "hi": "Evening mein, unhone bus se ghar travel kiya.",
+          "options": [
+              "bus",
+              "train",
+              "car",
+              "boat"
+          ],
+          "correct": "bus"
+      },
+      {
+          "type": "translation",
+          "q": "Ise clean aur dry rakhna.",
+          "options": [
+              "Keep it clean and dry.",
+              "Make it hot and wet.",
+              "Eat some good food.",
+              "Do not climb high."
+          ],
+          "correct": "Keep it clean and dry."
+      },
+      {
+          "type": "tf",
+          "q": "Tomorrow, the boy can climb a wall and swim in the water.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[37] = [
 {
@@ -3899,10 +4330,93 @@ sentences: [
 { en: "She loved the brave girl.", hi: "Woh brave ladki se love karti thi." }
 ],
 questions: [
-{ q: "Why did the girl go to the mountain?", options: ["To find the gold ring", "To swim in the sea", "To find the old man", "To eat sweet fruit"], correct: "To find the gold ring" },
-{ q: "What did the girl give to the big bird?", options: ["A gold ring", "A piece of sweet fruit", "A warm coat", "A heavy rock"], correct: "A piece of sweet fruit" },
-{ q: "Who took the girl across the sea?", options: ["The mother", "The brave dog", "An old man in a boat", "The bird"], correct: "An old man in a boat" }
-]
+      {
+          "type": "mcq",
+          "q": "Who lost the beautiful gold ring?",
+          "options": [
+              "The mother",
+              "The old man",
+              "The bird",
+              "The sister"
+          ],
+          "correct": "The mother"
+      },
+      {
+          "type": "fill",
+          "q": "The bird loved bright pieces of _____.",
+          "hi": "Bird ko gold ke bright pieces pasand the.",
+          "options": [
+              "gold",
+              "sand",
+              "stone",
+              "bread"
+          ],
+          "correct": "gold"
+      },
+      {
+          "type": "tf",
+          "q": "The girl paid money to an old man with a boat to cross the sea.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Main afraid nahi hoon, usne kaha.",
+          "options": [
+              "I am not afraid, she said.",
+              "I am very tired, she said.",
+              "The sea is calm, she said.",
+              "Do not go there, he said."
+          ],
+          "correct": "I am not afraid, she said."
+      },
+      {
+          "type": "mcq",
+          "q": "What food did the girl give the big bird?",
+          "options": [
+              "Sweet fruit",
+              "Hot soup",
+              "Cold milk",
+              "White bread"
+          ],
+          "correct": "Sweet fruit"
+      },
+      {
+          "type": "fill",
+          "q": "Then, it dropped the gold ring from the _____.",
+          "hi": "Phir, usne mouth se gold ring drop kar di.",
+          "options": [
+              "mouth",
+              "pocket",
+              "bag",
+              "tree"
+          ],
+          "correct": "mouth"
+      },
+      {
+          "type": "translation",
+          "q": "Mother bahut glad thi.",
+          "options": [
+              "The mother was very glad.",
+              "The mother was very angry.",
+              "The girl was still sad.",
+              "The bird was very sick."
+          ],
+          "correct": "The mother was very glad."
+      },
+      {
+          "type": "tf",
+          "q": "The girl had to fight the bird with a stick to get the ring.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[43] = [
 {
@@ -4460,10 +4974,93 @@ sentences: [
 { en: "In the mind, they had a beautiful dream of the day.", hi: "Unke mind mein, is din ka ek beautiful dream tha." }
 ],
 questions: [
-{ q: "How did the boy open the heavy door?", options: ["He used an old iron tool", "He used a small gold key", "He pulled a long string", "He pushed a broken machine"], correct: "He used a small gold key" },
-{ q: "What did the brother cook on the fire?", options: ["Meat soup with water, salt, and pepper", "A white bone and bread", "Fish and sweet fruit", "Hot milk with sugar"], correct: "Meat soup with water, salt, and pepper" },
-{ q: "What did the children paint on the wall?", options: ["A picture of a dog", "A map of the town", "A bright picture of a round moon", "A tall tree and a bird"], correct: "A bright picture of a round moon" }
-]
+      {
+          "type": "mcq",
+          "q": "How did the boy open the heavy door?",
+          "options": [
+              "With a small gold key",
+              "With a big rock",
+              "With an iron hammer",
+              "With a long rope"
+          ],
+          "correct": "With a small gold key"
+      },
+      {
+          "type": "fill",
+          "q": "The house had a red _____ and a wide green yard.",
+          "hi": "House ki ek red roof aur ek wide green yard tha.",
+          "options": [
+              "roof",
+              "clock",
+              "lamp",
+              "bridge"
+          ],
+          "correct": "roof"
+      },
+      {
+          "type": "tf",
+          "q": "The boy cut his finger on an old iron tool, and his sister put a clean cloth on it.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Unhone glass window open ki, taaki warm air andar aa sake.",
+          "options": [
+              "They opened the glass window, so the warm air came in.",
+              "They closed the heavy door and went home.",
+              "They painted a picture on the roof.",
+              "They sat in the dark room."
+          ],
+          "correct": "They opened the glass window, so the warm air came in."
+      },
+      {
+          "type": "mcq",
+          "q": "What did the brother cook on the fire?",
+          "options": [
+              "Meat soup",
+              "Eggs and rice",
+              "Potatoes and fish",
+              "Sweet cake"
+          ],
+          "correct": "Meat soup"
+      },
+      {
+          "type": "fill",
+          "q": "They painted a bright picture of a round _____ on the center wall.",
+          "hi": "Unhone center wall par ek round moon ki bright picture paint ki.",
+          "options": [
+              "moon",
+              "sun",
+              "star",
+              "bird"
+          ],
+          "correct": "moon"
+      },
+      {
+          "type": "translation",
+          "q": "Ek chhota dog unke paas aaya.",
+          "options": [
+              "A small dog came to them.",
+              "A big cat ran away.",
+              "Three birds flew down.",
+              "The children went to sleep."
+          ],
+          "correct": "A small dog came to them."
+      },
+      {
+          "type": "tf",
+          "q": "The boy gave the dog a piece of cake and cold juice.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[49] = [
 {
@@ -5035,10 +5632,93 @@ sentences: [
 { en: "The world is a beautiful place, and he was happy to be alive in the present.", hi: "World ek beautiful place hai, aur woh present mein alive (zinda) hokar happy tha." }
 ],
 questions: [
-{ q: "Where did the old man live in the past?", options: ["On a small, flat island", "In a dark forest", "On a high mountain", "In a big city"], correct: "On a small, flat island" },
-{ q: "What did the old man find on the desk?", options: ["A heavy gold box", "A small round clock", "A warm blanket", "A metal tool"], correct: "A heavy gold box" },
-{ q: "What did the old man take from the box?", options: ["Money", "A white bone ring", "A gold watch", "A piece of wood"], correct: "A white bone ring" }
-]
+      {
+          "type": "mcq",
+          "q": "Where did the old man live?",
+          "options": [
+              "On a small, flat island",
+              "In a big city hotel",
+              "Near a busy airport",
+              "Inside a dark cave"
+          ],
+          "correct": "On a small, flat island"
+      },
+      {
+          "type": "fill",
+          "q": "At the bottom of the hill, he saw an old metal _____.",
+          "hi": "Hill ke bottom par, usne ek old metal door dekha.",
+          "options": [
+              "door",
+              "bridge",
+              "clock",
+              "boat"
+          ],
+          "correct": "door"
+      },
+      {
+          "type": "tf",
+          "q": "The old man used a small lamp from his pocket to light up the dark room.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Real gift gold nahi hai.",
+          "options": [
+              "The real gift is not gold.",
+              "The gold box is very heavy.",
+              "The door is locked.",
+              "The forest is dark and cold."
+          ],
+          "correct": "The real gift is not gold."
+      },
+      {
+          "type": "mcq",
+          "q": "What was inside the heavy gold box on the desk?",
+          "options": [
+              "A white bone ring and a thin paper",
+              "Many silver coins and bread",
+              "A gold key and a watch",
+              "A small lamp and a rope"
+          ],
+          "correct": "A white bone ring and a thin paper"
+      },
+      {
+          "type": "fill",
+          "q": "He put the bone ring on the left _____.",
+          "hi": "Usne left finger par bone ring pehan li.",
+          "options": [
+              "finger",
+              "neck",
+              "shoulder",
+              "ear"
+          ],
+          "correct": "finger"
+      },
+      {
+          "type": "translation",
+          "q": "Old man muskuraya.",
+          "options": [
+              "The old man smiled.",
+              "The old man cried.",
+              "The old man ran away.",
+              "The old man slept."
+          ],
+          "correct": "The old man smiled."
+      },
+      {
+          "type": "tf",
+          "q": "The old man took the heavy gold box home with him.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[55] = [
 {
@@ -5619,10 +6299,93 @@ sentences: [
 { en: "In the future, the young boy will grow into a strong, smart king, and he will take good care of the beautiful land.", hi: "Future mein, young boy ek strong, smart king banega, aur woh beautiful land ka achhi tarah care karega." }
 ],
 questions: [
-{ q: "What did the bad king's army do yesterday?", options: ["Crossed the narrow river", "Burned the stone building", "Took the gold ring", "Broke the metal lock"], correct: "Crossed the narrow river" },
-{ q: "What did the king take with him to lead the army?", options: ["A long, sharp knife", "A plastic bottle of juice", "A round glass clock", "A metal spoon"], correct: "A long, sharp knife" },
-{ q: "Who brought the good news about the fight?", options: ["The queen", "A worker from the army", "The old man from the island", "The smart teacher"], correct: "A worker from the army" }
-]
+      {
+          "type": "mcq",
+          "q": "Who sent the bad message to the king?",
+          "options": [
+              "The army in the north",
+              "The baker in the town",
+              "The sailor at the sea",
+              "The police in the city"
+          ],
+          "correct": "The army in the north"
+      },
+      {
+          "type": "fill",
+          "q": "The king drank sweet _____ from a glass.",
+          "hi": "King ne glass se sweet juice piya.",
+          "options": [
+              "juice",
+              "milk",
+              "soup",
+              "water"
+          ],
+          "correct": "juice"
+      },
+      {
+          "type": "tf",
+          "q": "The young son went with the king to lead the army.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      },
+      {
+          "type": "translation",
+          "q": "King ne north ki taraf ek fast black horse ride kiya.",
+          "options": [
+              "The king rode a fast black horse to the north.",
+              "The worker rode a white horse to the west.",
+              "The queen walked to the market.",
+              "The son stayed in the forest."
+          ],
+          "correct": "The king rode a fast black horse to the north."
+      },
+      {
+          "type": "mcq",
+          "q": "Who brought the good news to the queen and the boy?",
+          "options": [
+              "A worker from the army",
+              "An old man in a boat",
+              "A doctor from the hospital",
+              "A smart lawyer"
+          ],
+          "correct": "A worker from the army"
+      },
+      {
+          "type": "fill",
+          "q": "The king _____ the fight!",
+          "hi": "King ne fight win kar li hai!",
+          "options": [
+              "won",
+              "lost",
+              "left",
+              "heard"
+          ],
+          "correct": "won"
+      },
+      {
+          "type": "translation",
+          "q": "Country mein ab peace hai!",
+          "options": [
+              "The country has peace now!",
+              "The army is afraid now!",
+              "The storm is here now!",
+              "The city is empty now!"
+          ],
+          "correct": "The country has peace now!"
+      },
+      {
+          "type": "tf",
+          "q": "The queen and the son listened to the radio while waiting for one week.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      }
+  ]
 };
 courseData[61] = [
 {
@@ -6188,10 +6951,93 @@ sentences: [
 { en: "She paid the brother, and they had a happy evening.", hi: "Usne brother ko pay kiya, aur unki evening happy rahi." }
 ],
 questions: [
-{ q: "Why did the girl go to the market at noon?", options: ["To buy cloth, a needle, and thread", "To borrow money from her brother", "To catch the monkey", "To work at the hotel"], correct: "To buy cloth, a needle, and thread" },
-{ q: "What did the monkey steal from the rich man?", options: ["A sweet orange", "A gold watch", "A plastic bucket", "Pink cloth"], correct: "A gold watch" },
-{ q: "What did the girl give the monkey?", options: ["A sweet orange", "A gold ring", "A piece of cake", "A small tool"], correct: "A sweet orange" }
-]
+      {
+          "type": "mcq",
+          "q": "What did the gray monkey steal from the rich man?",
+          "options": [
+              "A bright gold watch",
+              "A silver camera",
+              "A big bag of coins",
+              "A white cotton dress"
+          ],
+          "correct": "A bright gold watch"
+      },
+      {
+          "type": "fill",
+          "q": "The girl wanted to buy pink cloth, a needle, and some thick _____.",
+          "hi": "Woh pink cloth, ek needle, aur thoda thick thread khareedna chahti thi.",
+          "options": [
+              "thread",
+              "paper",
+              "butter",
+              "sugar"
+          ],
+          "correct": "thread"
+      },
+      {
+          "type": "tf",
+          "q": "The girl found the monkey inside a dark cave under a tall tree.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Monkeys ko sweet fruit bahut pasand hota hai.",
+          "options": [
+              "Monkeys love sweet fruit.",
+              "Monkeys hate loud noise.",
+              "Monkeys live in the city.",
+              "Monkeys drink cold milk."
+          ],
+          "correct": "Monkeys love sweet fruit."
+      },
+      {
+          "type": "mcq",
+          "q": "What did the girl give the monkey to get the watch back?",
+          "options": [
+              "A sweet orange",
+              "A piece of cake",
+              "A yellow banana",
+              "A red apple"
+          ],
+          "correct": "A sweet orange"
+      },
+      {
+          "type": "fill",
+          "q": "Then, she went to the _____ to save the money.",
+          "hi": "Phir, woh money save karne bank gayi.",
+          "options": [
+              "bank",
+              "hotel",
+              "court",
+              "forest"
+          ],
+          "correct": "bank"
+      },
+      {
+          "type": "translation",
+          "q": "Usne brother ko pay kiya, aur unki evening happy rahi.",
+          "options": [
+              "She paid the brother, and they had a happy evening.",
+              "She borrowed money from the rich man.",
+              "She ran away into the forest.",
+              "She forgot to wash the watch."
+          ],
+          "correct": "She paid the brother, and they had a happy evening."
+      },
+      {
+          "type": "tf",
+          "q": "The girl spent all the gift money at the store.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[67] = [
   {
@@ -6778,10 +7624,93 @@ sentences: [
 { en: "It is a fact: brave friends can solve all problems.", hi: "Yeh ek fact hai: brave friends sabhi problems solve kar sakte hain." }
 ],
 questions: [
-{ q: "Why did the sailor go to the smart nurse?", options: ["His sister had a hot fever and pain", "He wanted to buy a copper knife", "He broke his thick leather boot", "He wanted to invite a soldier"], correct: "His sister had a hot fever and pain" },
-{ q: "What woke the wild tiger in the dark cave?", options: ["A sudden storm", "A black spider fell on its nose", "A loud sound from a metal bell", "The sailor dropped a heavy brick"], correct: "A black spider fell on its nose" },
-{ q: "How did the soldier fix the broken wood bridge?", options: ["With a thick rope and a strong board", "With silver metal and glass", "With a thick cotton blanket", "With a heavy iron track"], correct: "With a thick rope and a strong board" }
-]
+      {
+          "type": "mcq",
+          "q": "Who was very sick at the start of the story?",
+          "options": [
+              "The sailor's young sister",
+              "The smart nurse",
+              "The strong soldier",
+              "The baker's brother"
+          ],
+          "correct": "The sailor's young sister"
+      },
+      {
+          "type": "fill",
+          "q": "It is a fact of science that one green _____ can fix her.",
+          "hi": "Yeh science ka ek fact hai ki ek green plant use fix kar sakta hai.",
+          "options": [
+              "plant",
+              "stone",
+              "fruit",
+              "cake"
+          ],
+          "correct": "plant"
+      },
+      {
+          "type": "tf",
+          "q": "A smart nurse and a strong soldier joined the sailor on the trip.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Unhone iron track par ek quick train ride ki.",
+          "options": [
+              "They rode a quick train on the iron track.",
+              "They sailed a fast boat on the ocean.",
+              "They drove a car to the hospital.",
+              "They climbed up a brick wall."
+          ],
+          "correct": "They rode a quick train on the iron track."
+      },
+      {
+          "type": "mcq",
+          "q": "Which animal was sleeping near the green plant in the cave?",
+          "options": [
+              "A wild tiger",
+              "A red dog",
+              "A gray monkey",
+              "A big bird"
+          ],
+          "correct": "A wild tiger"
+      },
+      {
+          "type": "fill",
+          "q": "The nurse cooked the green plant in a pot on the hot _____.",
+          "hi": "Nurse ne hot stove par ek pot mein green plant cook kiya.",
+          "options": [
+              "stove",
+              "fire",
+              "table",
+              "floor"
+          ],
+          "correct": "stove"
+      },
+      {
+          "type": "translation",
+          "q": "Ek hour mein, fever toot gaya.",
+          "options": [
+              "In one hour, the fever broke.",
+              "After one day, the rain stopped.",
+              "In ten minutes, the train came.",
+              "At midnight, the tiger woke up."
+          ],
+          "correct": "In one hour, the fever broke."
+      },
+      {
+          "type": "tf",
+          "q": "The sailor fought and hurt the tiger with a sword.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 
 courseData[73] = [
@@ -7332,9 +8261,92 @@ storyMeta[13] = {
     { en: "It was a good story!", hi: "Yeh ek good story thi!" }
   ],
   questions: [
-    { q: "What did the factory make?", options: ["Iron swords, copper shields, and heavy metal engines", "Plastic toys and cheap clothes", "Wood furniture and glass windows", "Gold rings and silver coins"], correct: "Iron swords, copper shields, and heavy metal engines" },
-    { q: "Who fell from space in the loud rocket?", options: ["An alien with three eyes", "A wild dragon", "A hungry bear", "A bad king"], correct: "A wild dragon" },
-    { q: "What did the manager trade with the dragon for peace?", options: ["A dozen cows", "Gold coins", "A thick iron shield", "A beautiful poem"], correct: "Gold coins" }
+      {
+          "type": "mcq",
+          "q": "What did the manager's metal factory make?",
+          "options": [
+              "Iron swords, copper shields, and engines",
+              "Paper books and glass bottles",
+              "Pink dresses and leather boots",
+              "Sweet bread and butter"
+          ],
+          "correct": "Iron swords, copper shields, and engines"
+      },
+      {
+          "type": "fill",
+          "q": "One night at midnight, the manager looked through a _____ at the dark space above.",
+          "hi": "Ek raat midnight mein, manager ne telescope ke through upar dark space mein dekha.",
+          "options": [
+              "telescope",
+              "window",
+              "camera",
+              "mirror"
+          ],
+          "correct": "telescope"
+      },
+      {
+          "type": "tf",
+          "q": "The manager found a wild dragon in the dark forest behind the factory.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Yeh koi alien nahi tha.",
+          "options": [
+              "It was not an alien.",
+              "It was a big rocket.",
+              "It was a dark shadow.",
+              "It was a wild tiger."
+          ],
+          "correct": "It was not an alien."
+      },
+      {
+          "type": "mcq",
+          "q": "How did the manager make peace with the dragon?",
+          "options": [
+              "He traded gold coins with the dragon",
+              "He fought the dragon with two swords",
+              "He hid inside the metal factory",
+              "He called the police and the army"
+          ],
+          "correct": "He traded gold coins with the dragon"
+      },
+      {
+          "type": "fill",
+          "q": "The monster _____ to the trade.",
+          "hi": "Monster trade ke liye agree ho gaya.",
+          "options": [
+              "agreed",
+              "shouted",
+              "cried",
+              "ran"
+          ],
+          "correct": "agreed"
+      },
+      {
+          "type": "translation",
+          "q": "Author ne beautiful poem finish ki.",
+          "options": [
+              "The author finished the beautiful poem.",
+              "The manager closed the factory.",
+              "The dragon burned the forest.",
+              "The customer paid the bill."
+          ],
+          "correct": "The author finished the beautiful poem."
+      },
+      {
+          "type": "tf",
+          "q": "The dragon took the gold and stayed inside the factory.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
   ]
 };
 courseData[79] = [
@@ -7899,10 +8911,93 @@ sentences: [
 { en: "They had a big amount of joy in the heart, and they smiled.", hi: "Unke heart mein joy ka ek bada amount tha, aur woh muskuraye." }
 ],
 questions: [
-{ q: "Where did the manager live since the big earthquake?", options: ["In a tall brick tower", "In a wood cabin on the edge of a high cliff", "In a metal prison", "In the center of the museum"], correct: "In a wood cabin on the edge of a high cliff" },
-{ q: "What did the bad weather destroy among the trees?", options: ["The gold statue", "The stone base", "The bridge", "The airport"], correct: "The bridge" },
-{ q: "Where did the manager and the soldier sit until the storm passed?", options: ["In the dark on the rough surface of a high rock", "In the empty stadium", "In the museum", "Inside a tent"], correct: "In the dark on the rough surface of a high rock" }
-]
+      {
+          "type": "mcq",
+          "q": "What did the manager and the young soldier want to protect?",
+          "options": [
+              "A beautiful gold statue",
+              "A silver camera",
+              "A white boat",
+              "A copper bell"
+          ],
+          "correct": "A beautiful gold statue"
+      },
+      {
+          "type": "fill",
+          "q": "A dark _____ came from the sea.",
+          "hi": "Sea se ek dark hurricane aaya.",
+          "options": [
+              "hurricane",
+              "dragon",
+              "train",
+              "cloud"
+          ],
+          "correct": "hurricane"
+      },
+      {
+          "type": "tf",
+          "q": "The brave soldier promised not to leave the old manager alone.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Morning mein, hurricane ruk gaya.",
+          "options": [
+              "In the morning, the hurricane stopped.",
+              "At midnight, the storm started.",
+              "In the evening, the rain grew fast.",
+              "During summer, the air was cold."
+          ],
+          "correct": "In the morning, the hurricane stopped."
+      },
+      {
+          "type": "mcq",
+          "q": "Where did they sit until the storm passed?",
+          "options": [
+              "On the rough surface of a high rock",
+              "Inside the wood cabin",
+              "In the empty stadium",
+              "Inside the brick tower"
+          ],
+          "correct": "On the rough surface of a high rock"
+      },
+      {
+          "type": "fill",
+          "q": "But the museum and the statue were _____ among the tall trees.",
+          "hi": "Par museum aur statue tall trees ke among safe the.",
+          "options": [
+              "safe",
+              "broken",
+              "lost",
+              "empty"
+          ],
+          "correct": "safe"
+      },
+      {
+          "type": "translation",
+          "q": "Usne fight ke liye soldier ko forgive kiya.",
+          "options": [
+              "He forgave the soldier for the fight.",
+              "He argued with the soldier all day.",
+              "He left the soldier at the beach.",
+              "He gave the statue to the soldier."
+          ],
+          "correct": "He forgave the soldier for the fight."
+      },
+      {
+          "type": "tf",
+          "q": "The gold statue was destroyed by the flood.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
+  ]
 };
 courseData[85] = [
   {
@@ -8475,9 +9570,92 @@ storyMeta[15] = {
     { en: "It was a true fact: a good club and a kind community will always protect peace.", hi: "Yeh ek true fact tha: ek achha club aur ek kind community hamesha peace ko protect karegi." }
   ],
   questions: [
-    { q: "What did the thief steal from the band?", options: ["A silver camera and a beautiful wood guitar", "A metal saw and a heavy hammer", "Hot soup and sweet potatoes", "A gold coin and a thick book"], correct: "A silver camera and a beautiful wood guitar" },
-    { q: "Where did the host work while the men built the floor?", options: ["In the dark forest", "At the market", "In the warm kitchen", "In the court"], correct: "In the warm kitchen" },
-    { q: "What did the kind host decide to do with the young man?", options: ["Put him in the dark prison", "Make him pay a heavy tax", "Let him stay as a guest and share food", "Send him to the army"], correct: "Let him stay as a guest and share food" }
+      {
+          "type": "mcq",
+          "q": "What did the thief steal from the band?",
+          "options": [
+              "A silver camera and a wood guitar",
+              "A gold watch and a ring",
+              "A copper bell and a drum",
+              "A white piano and a radio"
+          ],
+          "correct": "A silver camera and a wood guitar"
+      },
+      {
+          "type": "fill",
+          "q": "While the men built the floor, the host worked in the warm _____.",
+          "hi": "While aadmiyon ne floor build kiya, host ne warm kitchen mein kaam kiya.",
+          "options": [
+              "kitchen",
+              "court",
+              "garden",
+              "forest"
+          ],
+          "correct": "kitchen"
+      },
+      {
+          "type": "tf",
+          "q": "The lawyer said the young man was cold and hungry and had never stolen before.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Usne camera aur guitar wapas de diya.",
+          "options": [
+              "He gave the camera and the guitar back.",
+              "He broke the camera and the guitar.",
+              "He sold the guitar at the market.",
+              "He hid the camera in the forest."
+          ],
+          "correct": "He gave the camera and the guitar back."
+      },
+      {
+          "type": "mcq",
+          "q": "What did the kind host offer the young man instead of prison?",
+          "options": [
+              "To share food and stay as a guest",
+              "To pay a big tax in court",
+              "To work inside the prison",
+              "To leave the village forever"
+          ],
+          "correct": "To share food and stay as a guest"
+      },
+      {
+          "type": "fill",
+          "q": "He took a beautiful _____ of the happy band.",
+          "hi": "Usne happy band ki ek beautiful photograph li.",
+          "options": [
+              "photograph",
+              "painting",
+              "letter",
+              "record"
+          ],
+          "correct": "photograph"
+      },
+      {
+          "type": "translation",
+          "q": "Ek aurat ne piano bajaya, aur ek aadmi ne guitar bajaya.",
+          "options": [
+              "A woman played the piano, and a man played the guitar.",
+              "A boy sang a song, and a girl danced.",
+              "The crowd shouted in anger.",
+              "The judge sat at a wood desk."
+          ],
+          "correct": "A woman played the piano, and a man played the guitar."
+      },
+      {
+          "type": "tf",
+          "q": "The judge sent the young man to the dark prison.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
   ]
 };
 courseData[91] = [
@@ -9033,9 +10211,70 @@ storyMeta[16] = {
     { en: "The long journey brought glory and good luck to the brave crew.", hi: "Long journey brave crew ke liye glory aur good luck le aayi." }
   ],
   questions: [
-    { q: "What did the bad men throw on the deck of the ship?", options: ["A glass jar full of green poison", "A small metal tube of gray powder", "A heavy iron anchor", "A piece of sweet fruit"], correct: "A glass jar full of green poison" },
-    { q: "What did the captain throw at the hot engine of the villain's boat?", options: ["A metal tube full of gray powder and blue ink", "A wood barrel of clean water", "A heavy iron sword", "A plastic bucket of wet mud"], correct: "A metal tube full of gray powder and blue ink" },
-    { q: "How did the captain close the white envelope?", options: ["With a red stamp", "With thick glue", "With a blue string", "With a metal nail"], correct: "With a red stamp" }
+      {
+          "type": "mcq",
+          "q": "What did the bad men throw on the ship's deck?",
+          "options": [
+              "A glass jar full of green poison",
+              "A metal tube full of gray powder",
+              "A heavy iron anchor",
+              "A burning wood barrel"
+          ],
+          "correct": "A glass jar full of green poison"
+      },
+      {
+          "type": "fill",
+          "q": "The white sail caught the fast _____, and the long voyage began.",
+          "hi": "White sail ne fast wind ko catch kiya, aur long voyage begin hui.",
+          "options": [
+              "wind",
+              "rain",
+              "smoke",
+              "ash"
+          ],
+          "correct": "wind"
+      },
+      {
+          "type": "tf",
+          "q": "The captain threw a metal tube at the villain's hot engine.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Woh danger se away travel kar gaye aur bina sword ke fight win kar li.",
+          "options": [
+              "They traveled away from the danger and won the fight without a sword.",
+              "They dropped the anchor and hid behind the barrels.",
+              "They broke the glass jar and jumped into the water.",
+              "They wrote a letter to the villain."
+          ],
+          "correct": "They traveled away from the danger and won the fight without a sword."
+      },
+      {
+          "type": "fill",
+          "q": "He closed the white envelope with a red _____.",
+          "hi": "Usne white envelope ko ek red stamp se close kiya.",
+          "options": [
+              "stamp",
+              "rope",
+              "lock",
+              "key"
+          ],
+          "correct": "stamp"
+      },
+      {
+          "type": "tf",
+          "q": "The villain's boat had a big white sail and no engine.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "False"
+      }
   ]
 };
 courseData[97] = [
@@ -9442,8 +10681,94 @@ storyMeta[17] = {
     { en: "With a smart mind, a brave heart, and small luck, a good person can protect the beautiful nature and the peace of the world forever.", hi: "Ek smart mind, ek brave heart, aur thodi (small) luck ke saath, ek good person beautiful nature aur world ki peace ko forever (hamesha ke liye) protect kar sakta hai." }
   ],
   questions: [
-    { q: "What woke the wild dragon from a long sleep?", options: ["A bright ray of red energy", "A loud metal bell", "An earthquake in the valley", "A heavy rain storm"], correct: "A bright ray of red energy" },
-    { q: "Where did the dragon sleep inside the dark cave?", options: ["On a floor of gold and silver coins", "Under a cold mountain of ice", "Behind a thick iron door", "On top of a wood bed"], correct: "On a floor of gold and silver coins" },
-    { q: "How did the young queen stop the dragon?", options: ["She hit a copper bell with an iron sword", "She cut the monster with her silver sword", "She threw a glass jar of poison", "She called the brave army for help"], correct: "She hit a copper bell with an iron sword" }
+      {
+          "type": "mcq",
+          "q": "What woke the wild dragon from a long sleep?",
+          "options": [
+              "A bright ray of red energy",
+              "A loud metal bell",
+              "A heavy rain storm",
+              "A cold wind from the north"
+          ],
+          "correct": "A bright ray of red energy"
+      },
+      {
+          "type": "fill",
+          "q": "The dragon slept on a floor of gold and silver _____.",
+          "hi": "Dragon gold aur silver coins ke floor par soya tha.",
+          "options": [
+              "coins",
+              "stones",
+              "leaves",
+              "bones"
+          ],
+          "correct": "coins"
+      },
+      {
+          "type": "tf",
+          "q": "The king was sick with a bad fever, so the young queen went to protect the country.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      },
+      {
+          "type": "translation",
+          "q": "Usne iron sword se bell ko hit kiya.",
+          "options": [
+              "She hit the bell with the iron sword.",
+              "She held the silver shield high.",
+              "She rode a fast white horse.",
+              "She opened the door of the cave."
+          ],
+          "correct": "She hit the bell with the iron sword."
+      },
+      {
+          "type": "mcq",
+          "q": "How did the young queen reflect the dragon's fire light back into its eyes?",
+          "options": [
+              "With the smooth surface of her metal shield",
+              "With a round glass mirror",
+              "With a silver camera",
+              "With a bright pocket lamp"
+          ],
+          "correct": "With the smooth surface of her metal shield"
+      },
+      {
+          "type": "fill",
+          "q": "The queen had the power to destroy the villain, but she chose to _____ instead.",
+          "hi": "Queen ke paas villain ko destroy karne ki power thi, par usne instead forgive karna choose kiya.",
+          "options": [
+              "forgive",
+              "attack",
+              "ignore",
+              "punish"
+          ],
+          "correct": "forgive"
+      },
+      {
+          "type": "translation",
+          "q": "Ek fight win karne ke liye aapko always ek sword ki zaroorat nahi hoti.",
+          "options": [
+              "You do not always need a sword to win a fight.",
+              "You must carry a heavy sword in every fight.",
+              "A dragon is always afraid of a sharp sword.",
+              "The army won the fight with silver swords."
+          ],
+          "correct": "You do not always need a sword to win a fight."
+      },
+      {
+          "type": "tf",
+          "q": "At the end, the citizens had a party and played the guitar and the piano.",
+          "options": [
+              "True",
+              "False"
+          ],
+          "correct": "True"
+      }
   ]
 };
+
+finalStory.sentences = storyMeta[17].sentences;
+finalStory.questions = storyMeta[17].questions;
