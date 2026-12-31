@@ -106,6 +106,75 @@ header h2 {
 }
 
 /* ============================================================
+   GLOBAL AUDIO CONTROLS (header)
+   ============================================================ */
+.header-audio-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mute-toggle-btn {
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-muted);
+    color: var(--text-main);
+    font-size: var(--fs-md);
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.mute-toggle-btn:active {
+    transform: scale(0.9);
+}
+
+.speed-dropdown-wrap {
+    position: relative;
+}
+
+.speed-btn {
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-muted);
+    color: var(--text-main);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    padding: 8px 12px;
+    min-height: 44px;
+    border-radius: 20px;
+    cursor: pointer;
+}
+
+.speed-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background-color: var(--surface-color);
+    border: 1px solid var(--border-muted);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 50;
+    min-width: 90px;
+}
+
+.speed-menu button {
+    background: none;
+    border: none;
+    color: var(--text-main);
+    font-size: var(--fs-sm);
+    padding: 12px 16px;
+    text-align: left;
+    cursor: pointer;
+    min-height: 44px;
+}
+
+.speed-menu button:active {
+    background-color: color-mix(in srgb, var(--primary-color) 12%, transparent);
+}
+
+/* ============================================================
    LESSON HEADER / CONTROLS
    ============================================================ */
 #lesson-title {
@@ -993,6 +1062,85 @@ header h2 {
     color: var(--success);
 }
 
+/* Sentence Drill row: appears under a completed lesson, optional practice */
+.sentence-drill-row {
+    background-color: var(--surface-color);
+    border-left: 4px dashed var(--secondary-color);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-top: -2px;
+}
+
+.sentence-drill-row.is-complete {
+    border-left-color: var(--success);
+    border-left-style: solid;
+}
+
+.sentence-drill-row .lesson-row-start-btn {
+    background-color: color-mix(in srgb, var(--secondary-color) 15%, transparent);
+    color: var(--secondary-color);
+}
+
+.sentence-drill-row.is-complete .lesson-row-start-btn {
+    background-color: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
+}
+
+/* Story checkpoint row: appears after every LESSONS_PER_STORY_BLOCK lessons */
+.story-row {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--primary-color) 8%, var(--surface-color)), var(--surface-color));
+    border-left: 4px solid var(--primary-color);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+}
+
+.story-row.is-complete {
+    border-left-color: var(--success);
+}
+
+.story-row.is-locked {
+    border-left-color: var(--divider);
+    opacity: 0.65;
+}
+
+.story-start-btn {
+    background: linear-gradient(90deg, var(--secondary-color), var(--primary-color));
+    color: #14130f;
+}
+
+.story-row.is-complete .story-start-btn {
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
+}
+
+.lesson-row-start-btn:disabled,
+.story-row.is-locked .story-start-btn {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Final graduation story: gold accent to stand out at the bottom of the list */
+.final-story-row {
+    border-left-color: #d4a017;
+    background: linear-gradient(90deg, color-mix(in srgb, #d4a017 12%, var(--surface-color)), var(--surface-color));
+}
+
+.final-story-row .story-start-btn {
+    background: linear-gradient(90deg, #d4a017, #f4c542);
+    color: #14130f;
+}
+
+.final-story-row.is-complete .story-start-btn {
+    background: color-mix(in srgb, var(--success) 15%, transparent);
+    color: var(--success);
+}
+
+.certificate-card {
+    border: 2px solid #d4a017;
+    background: linear-gradient(180deg, color-mix(in srgb, #d4a017 10%, var(--surface-color)), var(--surface-color));
+}
+
 .jump-highlight {
     animation: jumpPulse 2s ease;
 }
@@ -1247,6 +1395,147 @@ header h2 {
 .feedback-correct { color: var(--success); }
 .feedback-wrong { color: var(--error); }
 
+/* ============================================================
+   MATCH-THE-COLUMN (Stage 2b, after each 5-word batch)
+   ============================================================ */
+.match-columns {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.match-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 40px;
+}
+
+.match-item {
+    padding: 12px 10px;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--divider);
+    background-color: var(--surface-alt);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+    min-height: 44px;
+}
+
+.match-item.match-selected {
+    border-color: var(--primary-color);
+    background-color: color-mix(in srgb, var(--primary-color) 14%, transparent);
+}
+
+.match-item.match-correct {
+    border-color: var(--success);
+    background-color: color-mix(in srgb, var(--success) 22%, transparent);
+    color: var(--success);
+}
+
+.match-item.match-wrong {
+    border-color: var(--error);
+    background-color: color-mix(in srgb, var(--error) 22%, transparent);
+    color: var(--error);
+}
+
+.match-item.match-item-matched {
+    visibility: hidden;
+    pointer-events: none;
+    border-color: transparent;
+    background-color: transparent;
+}
+
+/* ============================================================
+   SENTENCE FILL-IN (Stage 4, after both batches)
+   ============================================================ */
+.sentence-fill-box {
+    background-color: var(--surface-alt);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.sentence-fill-en {
+    font-size: var(--fs-base);
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 6px;
+}
+
+.sentence-fill-hi {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* ============================================================
+   LEARN TAB: VOCABULARY / GRAMMAR TOGGLE
+   ============================================================ */
+.learn-mode-toggle {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.learn-mode-btn {
+    flex: 1;
+    padding: 12px 10px;
+    min-height: 44px;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--divider);
+    background-color: var(--surface-alt);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.learn-mode-btn.active {
+    border-color: var(--primary-color);
+    background-color: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    color: var(--primary-color);
+}
+
+.grammar-topic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.grammar-topic-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background-color: var(--surface-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: 0 2px 8px var(--shadow-color);
+    opacity: 0.7;
+}
+
+.grammar-topic-icon {
+    font-size: var(--fs-xl);
+}
+
+.grammar-topic-title {
+    font-weight: 700;
+    color: var(--text-main);
+    font-size: var(--fs-sm);
+}
+
+.grammar-topic-sub {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+}
+
 /* Letter bubbles (dictation drill) */
 .dictation-audio-btn {
     font-size: 1.8rem;
@@ -1384,4 +1673,272 @@ header h2 {
 
 .summary-word-row:last-child {
     border-bottom: none;
+}
+
+/* ============================================================
+   CATEGORY STORY TEST
+   ============================================================ */
+.story-card {
+    background-color: var(--surface-color);
+    border-radius: var(--radius-lg);
+    padding: 26px 22px;
+    box-shadow: 0 4px 14px var(--shadow-color);
+    animation: introCardIn 0.25s ease;
+}
+
+.story-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.story-title {
+    margin: 0;
+    font-size: var(--fs-lg);
+}
+
+.story-narrate-btn {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.story-hint {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-style: italic;
+    margin: 0 0 18px;
+}
+
+.story-body {
+    text-align: left;
+}
+
+.story-sentence-en {
+    font-size: var(--fs-base);
+    line-height: 1.7;
+    margin: 0 0 4px;
+}
+
+.story-sentence-hi {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    margin: 0 0 16px;
+}
+
+.story-word {
+    color: var(--primary-color);
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 1.5px dashed var(--primary-color);
+}
+
+.story-word-popover {
+    margin-top: 16px;
+    padding: 14px;
+    background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
+    border-left: 3px solid var(--primary-color);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.story-popover-word {
+    font-weight: 700;
+    font-size: var(--fs-md);
+    width: 100%;
+}
+
+.story-question-text {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 0 0 6px;
+}
+
+/* ============================================================
+   VAULT
+   ============================================================ */
+.vault-count-bar {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+}
+
+.vault-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.vault-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: var(--surface-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+}
+
+.vault-bookmark-btn {
+    background: none;
+    border: none;
+    font-size: var(--fs-md);
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 2px;
+}
+
+.vault-row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.vault-row-word {
+    font-weight: 700;
+    font-size: var(--fs-base);
+    white-space: nowrap;
+}
+
+.vault-row-meaning {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vault-audio-btn {
+    flex-shrink: 0;
+    font-size: var(--fs-md);
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+.profile-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px;
+    text-align: center;
+}
+
+.profile-streaks-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.profile-streak-badge {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    background-color: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    color: var(--primary-color);
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.profile-super-streak-badge {
+    background-color: color-mix(in srgb, #f5a623 16%, transparent);
+    color: #f5a623;
+}
+
+.profile-xp-badge {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    background-color: color-mix(in srgb, #6dd5a0 16%, transparent);
+    color: #2f9e6a;
+    padding: 6px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    font-size: var(--fs-sm);
+}
+
+.profile-xp-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+#profile-streak-count, #profile-super-streak-count {
+    font-size: var(--fs-lg);
+}
+
+.profile-streak-label {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.profile-ring-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    margin-bottom: 24px;
+}
+
+.profile-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.profile-ring-track {
+    fill: none;
+    stroke: var(--divider);
+    stroke-width: 10;
+}
+
+.profile-ring-fill {
+    fill: none;
+    stroke: var(--primary-color);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+}
+
+.profile-ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+#profile-pct-text {
+    font-family: var(--font-display);
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.profile-ring-sub {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.profile-words-text {
+    font-size: var(--fs-base);
+    color: var(--text-muted);
+    font-weight: 600;
 }
