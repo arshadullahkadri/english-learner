@@ -132,6 +132,7 @@ function capitalize(s) {
 }
 
 let currentMainTab = 'learn';
+let currentLearnMode = 'vocab';
 
 function switchTab(tab) {
     currentMainTab = tab;
@@ -139,6 +140,10 @@ function switchTab(tab) {
         flowState = null;
     }
     setFlowMode(false);
+    if (tab === 'learn' && currentLearnMode === 'grammar') {
+        resetLessonPagesToList();
+        switchLearnMode('grammar');
+    }
 
     // Bottom nav buttons + content sections
     document.querySelectorAll('.bottom-nav-btn').forEach(btn => {
@@ -149,11 +154,11 @@ function switchTab(tab) {
     const section = document.getElementById(`${tab}-section`);
     if (section) section.classList.add('active');
 
-    // Search bar is only relevant on Learn and Vault
+    // Search bar is only relevant on Vocabulary Learn and Vault
     const searchWrap = document.getElementById('search-bar-wrap');
     const searchInput = document.getElementById('search-input');
     const searchResults = document.getElementById('search-results');
-    const showSearch = (tab === 'learn' || tab === 'vault');
+    const showSearch = (tab === 'learn' && currentLearnMode !== 'grammar') || tab === 'vault';
     if (searchWrap) searchWrap.style.display = showSearch ? '' : 'none';
     if (searchResults) searchResults.innerHTML = '';
     if (searchInput) {
@@ -189,12 +194,29 @@ function saveLastLesson(id) {
     try { localStorage.setItem('lastLesson', JSON.stringify(id)); } catch (e) { /* fail silently */ }
 }
 
+function resetLessonPagesToList() {
+    const lessonsPage = document.getElementById('page-lessons');
+    const lessonPage = document.getElementById('page-lesson');
+    if (lessonPage) {
+        lessonPage.classList.remove('active');
+        lessonPage.style.display = 'none';
+    }
+    if (lessonsPage) {
+        lessonsPage.classList.add('active');
+        lessonsPage.style.display = 'block';
+    }
+    activePage = 'page-lessons';
+}
+
 // --- Vocabulary / Grammar mode toggle (top of Learn tab) ---
 function switchLearnMode(mode) {
+    currentLearnMode = mode;
     const vocabBtn = document.getElementById('learn-mode-vocab-btn');
     const grammarBtn = document.getElementById('learn-mode-grammar-btn');
     const learnPages = document.getElementById('learn-pages');
     const grammarPage = document.getElementById('grammar-page');
+    const searchWrap = document.getElementById('search-bar-wrap');
+    const searchResults = document.getElementById('search-results');
     if (!vocabBtn || !grammarBtn || !learnPages || !grammarPage) return;
 
     if (mode === 'grammar') {
@@ -202,11 +224,15 @@ function switchLearnMode(mode) {
         grammarBtn.classList.add('active');
         learnPages.style.display = 'none';
         grammarPage.style.display = 'block';
+        if (searchWrap) searchWrap.style.display = 'none';
+        if (searchResults) searchResults.innerHTML = '';
+        renderGrammarPage();
     } else {
         grammarBtn.classList.remove('active');
         vocabBtn.classList.add('active');
         grammarPage.style.display = 'none';
         learnPages.style.display = 'block';
+        if (searchWrap && currentMainTab === 'learn') searchWrap.style.display = '';
     }
 }
 
@@ -1411,6 +1437,9 @@ function buildDrillQueue(words) {
 function currentSlideNumber() {
     if (!flowState) return 0;
     if (flowState.mode === 'game') return flowState.drillIndex + 1;
+    if (flowState.mode === 'grammarLesson' || flowState.mode === 'grammarTest') {
+        return flowState.slideIndex + 1;
+    }
     if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
         if (flowState.stage === 'story') {
             return flowState.resumeQuestionIndex != null ? (2 + flowState.resumeQuestionIndex) : 1;
@@ -1439,12 +1468,16 @@ function quitFlow() {
     if (flowState.stage !== 'summary') {
         if (!confirm('Leave now? Your progress on this session won\'t be saved.')) return;
     }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     const mode = flowState.mode;
     flowState = null;
     setFlowMode(false);
     if (mode === 'game') {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
+    } else if (mode === 'grammarLesson' || mode === 'grammarTest') {
+        resetLessonPagesToList();
+        switchLearnMode('grammar');
     } else {
         renderLessonsPage();
         goToPage('page-lessons', 'back');
@@ -1456,6 +1489,11 @@ function renderFlowStage() {
     if (!flowState) return;
     const stageEl = document.getElementById(flowPrefix() + '-stage');
     if (stageEl) stageEl.scrollTop = 0;
+    if (flowState.mode === 'grammarLesson' || flowState.mode === 'grammarTest') {
+        if (flowState.stage === 'summary') renderGrammarSummary();
+        else renderGrammarSlide();
+        return;
+    }
     if (flowState.mode === 'storyBlock' || flowState.mode === 'finalStory') {
         if (flowState.stage === 'story') renderStorySlide();
         else if (flowState.stage === 'questions') renderStoryQuestionSlide();
@@ -2122,12 +2160,16 @@ function renderGameSummary() {
 }
 
 function finishAndReturn() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     const mode = flowState.mode;
     flowState = null;
     setFlowMode(false);
     if (mode === 'game') {
         document.getElementById('game-active-view').style.display = 'none';
         renderGameSetup();
+    } else if (mode === 'grammarLesson' || mode === 'grammarTest') {
+        resetLessonPagesToList();
+        switchLearnMode('grammar');
     } else {
         renderLessonsPage();
         goToPage('page-lessons', 'back');
@@ -2335,7 +2377,7 @@ function renderStoryQuestionSlide() {
         mcq: 'Multiple Choice',
         fill: 'Fill in the Blank',
         translation: 'Translation',
-        tf: 'True or False'
+        tf: 'True (✓) / False (✕)'
     };
     const badge = typeBadges[qType] || 'Question';
 
@@ -2375,7 +2417,9 @@ function renderStoryQuestionSlide() {
     qState.shuffledOptions.forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'drill-option-btn';
-        btn.innerText = opt;
+        btn.innerText = qType === 'tf'
+            ? (opt === 'True' ? 'True (✓)' : 'False (✕)')
+            : opt;
         btn.dataset.value = opt;
         if (alreadyAnswered) {
             btn.disabled = true;
@@ -2468,10 +2512,596 @@ function renderStorySummary() {
     action.innerHTML = `<button class="flow-primary-btn" onclick="finishAndReturn()">Done</button>`;
 }
 
+// ============================================================
+// GRAMMAR TAB (A1 Hinglish Lessons + Concept Tests)
+// ============================================================
+let openGrammarConceptId = null;
+
+function loadGrammarProgress() {
+    try {
+        return JSON.parse(localStorage.getItem('grammarLessonProgress') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function isGrammarLessonComplete(lessonId) {
+    return !!loadGrammarProgress()[lessonId];
+}
+
+function markGrammarLessonComplete(lessonId) {
+    const p = loadGrammarProgress();
+    p[lessonId] = { completedAt: Date.now() };
+    try { localStorage.setItem('grammarLessonProgress', JSON.stringify(p)); } catch (e) { /* fail silently */ }
+}
+
+function loadGrammarTestProgress() {
+    try {
+        return JSON.parse(localStorage.getItem('grammarTestProgress') || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function isGrammarTestComplete(conceptId) {
+    return !!loadGrammarTestProgress()[conceptId];
+}
+
+function markGrammarTestComplete(conceptId) {
+    const p = loadGrammarTestProgress();
+    p[conceptId] = { completedAt: Date.now() };
+    try { localStorage.setItem('grammarTestProgress', JSON.stringify(p)); } catch (e) { /* fail silently */ }
+}
+
+function isGrammarConceptLessonsDone(concept) {
+    return concept.lessons.every(l => isGrammarLessonComplete(l.id));
+}
+
+function escapeHtmlAttr(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function findNextGrammarAction() {
+    if (typeof grammarCurriculum === 'undefined') return null;
+    for (const c of grammarCurriculum) {
+        for (const l of c.lessons) {
+            if (!isGrammarLessonComplete(l.id)) {
+                return { kind: 'lesson', concept: c, lesson: l };
+            }
+        }
+        if (c.test && !isGrammarTestComplete(c.id)) {
+            return { kind: 'test', concept: c };
+        }
+    }
+    return null;
+}
+
+function renderGrammarPage() {
+    const continueWrap = document.getElementById('grammar-continue-wrap');
+    const listEl = document.getElementById('grammar-concept-list');
+    if (!listEl || typeof grammarCurriculum === 'undefined') return;
+
+    let totalLessons = 0;
+    let doneLessons = 0;
+    let totalTests = 0;
+    let doneTests = 0;
+    grammarCurriculum.forEach(c => {
+        totalLessons += c.lessons.length;
+        doneLessons += c.lessons.filter(l => isGrammarLessonComplete(l.id)).length;
+        if (c.test) {
+            totalTests++;
+            if (isGrammarTestComplete(c.id)) doneTests++;
+        }
+    });
+
+    const nextAction = findNextGrammarAction();
+    if (openGrammarConceptId === null) {
+        openGrammarConceptId = nextAction ? nextAction.concept.id : grammarCurriculum[0].id;
+    }
+
+    if (continueWrap) {
+        let html = `<div class="grammar-overview-bar"><span>A1 Grammar Journey</span><span>${doneLessons}/${totalLessons} lessons · ${doneTests}/${totalTests} tests</span></div>`;
+        if (nextAction) {
+            if (nextAction.kind === 'lesson') {
+                html += `
+                    <div class="continue-card" onclick="startGrammarLesson('${nextAction.concept.id}', '${nextAction.lesson.id}')">
+                        <div>
+                            <div class="continue-card-label">Agla Grammar Lesson</div>
+                            <div class="continue-card-title">${nextAction.concept.icon} ${escapeHtmlText(nextAction.lesson.title)}</div>
+                        </div>
+                        <span class="continue-card-arrow">▶</span>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="continue-card" onclick="startGrammarTest('${nextAction.concept.id}')">
+                        <div>
+                            <div class="continue-card-label">Concept Test Ready!</div>
+                            <div class="continue-card-title">🏆 ${escapeHtmlText(nextAction.concept.test.title)}</div>
+                        </div>
+                        <span class="continue-card-arrow">▶</span>
+                    </div>
+                `;
+            }
+        }
+        continueWrap.innerHTML = html;
+    }
+
+    listEl.innerHTML = grammarCurriculum.map(c => {
+        const conceptDoneLessons = c.lessons.filter(l => isGrammarLessonComplete(l.id)).length;
+        const allLessonsDone = conceptDoneLessons === c.lessons.length;
+        const testDone = c.test ? isGrammarTestComplete(c.id) : true;
+        const conceptComplete = allLessonsDone && testDone;
+        const isOpen = openGrammarConceptId === c.id;
+
+        const lessonsHtml = c.lessons.map((l, idx) => {
+            const done = isGrammarLessonComplete(l.id);
+            return `
+                <div class="grammar-lesson-row ${done ? 'is-complete' : ''}">
+                    <div class="lesson-row-main">
+                        <span class="lesson-row-status">${done ? '✅' : '📘'}</span>
+                        <div class="lesson-row-info">
+                            <div class="lesson-row-title">Lesson ${c.num}.${idx + 1}: ${escapeHtmlText(l.title)}</div>
+                            <div class="lesson-row-sub">${escapeHtmlText(l.sub)}</div>
+                        </div>
+                    </div>
+                    <button class="lesson-row-start-btn" onclick="startGrammarLesson('${c.id}', '${l.id}')">${done ? 'Review' : 'Start'} ▶</button>
+                </div>
+            `;
+        }).join('');
+
+        let testHtml = '';
+        if (c.test) {
+            const unlocked = allLessonsDone;
+            testHtml = `
+                <div class="story-row grammar-test-row ${testDone ? 'is-complete' : ''} ${!unlocked ? 'is-locked' : ''}">
+                    <div class="lesson-row-main">
+                        <span class="lesson-row-status">${testDone ? '✅' : unlocked ? '🏆' : '🔒'}</span>
+                        <div class="lesson-row-info">
+                            <div class="lesson-row-title">${escapeHtmlText(c.test.title)}</div>
+                            <div class="lesson-row-sub">${unlocked ? escapeHtmlText(c.test.sub) : `Unlock karne ke liye is concept ke sabhi ${c.lessons.length} lessons complete karo`}</div>
+                        </div>
+                    </div>
+                    <button class="lesson-row-start-btn story-start-btn" ${!unlocked ? 'disabled' : ''} onclick="startGrammarTest('${c.id}')">
+                        ${!unlocked ? '🔒 Locked' : testDone ? 'Retake' : 'Start Test'} ▶
+                    </button>
+                </div>
+            `;
+        }
+
+        return `
+            <div class="grammar-concept-card ${conceptComplete ? 'is-complete' : ''}">
+                <button class="grammar-concept-header" onclick="toggleGrammarConcept('${c.id}')" aria-expanded="${isOpen}">
+                    <span class="grammar-concept-icon">${c.icon}</span>
+                    <div class="grammar-concept-info">
+                        <div class="grammar-concept-title">Concept ${c.num}: ${escapeHtmlText(c.title)}</div>
+                        <div class="grammar-concept-sub">${escapeHtmlText(c.sub)}</div>
+                    </div>
+                    <div class="grammar-concept-meta">
+                        <span class="grammar-concept-badge">${conceptDoneLessons}/${c.lessons.length}</span>
+                        <span class="lesson-preview-toggle ${isOpen ? 'is-open' : ''}">▼</span>
+                    </div>
+                </button>
+                <div class="grammar-concept-body" style="display:${isOpen ? 'flex' : 'none'};">
+                    ${lessonsHtml}
+                    ${testHtml}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleGrammarConcept(conceptId) {
+    openGrammarConceptId = (openGrammarConceptId === conceptId) ? '' : conceptId;
+    renderGrammarPage();
+}
+
+function launchGrammarFlow(stateObj) {
+    flowState = stateObj;
+    setFlowMode(true);
+    const learnPages = document.getElementById('learn-pages');
+    if (learnPages) learnPages.style.display = 'block';
+    if (activePage !== 'page-lesson') {
+        goToPage('page-lesson', 'forward');
+    }
+    window.scrollTo(0, 0);
+    renderFlowStage();
+}
+
+function startGrammarLesson(conceptId, lessonId) {
+    if (typeof grammarCurriculum === 'undefined') return;
+    const concept = grammarCurriculum.find(c => c.id === conceptId);
+    const lesson = concept && concept.lessons.find(l => l.id === lessonId);
+    if (!concept || !lesson) return;
+
+    const totalQuestions = lesson.slides.filter(s => s.type !== 'teach').length;
+    launchGrammarFlow({
+        mode: 'grammarLesson',
+        conceptId,
+        lessonId,
+        title: lesson.title,
+        slides: lesson.slides,
+        slideIndex: 0,
+        stage: 'active',
+        totalSlides: lesson.slides.length,
+        totalQuestions,
+        correctCount: 0,
+        slideStates: {}
+    });
+}
+
+function startGrammarTest(conceptId) {
+    if (typeof grammarCurriculum === 'undefined') return;
+    const concept = grammarCurriculum.find(c => c.id === conceptId);
+    if (!concept || !concept.test || !isGrammarConceptLessonsDone(concept)) return;
+
+    launchGrammarFlow({
+        mode: 'grammarTest',
+        conceptId,
+        title: concept.test.title,
+        slides: concept.test.questions,
+        slideIndex: 0,
+        stage: 'active',
+        totalSlides: concept.test.questions.length,
+        totalQuestions: concept.test.questions.length,
+        correctCount: 0,
+        slideStates: {}
+    });
+}
+
+function renderGrammarSlide() {
+    const slide = flowState.slides[flowState.slideIndex];
+    if (!slide) return;
+    if (slide.type === 'teach') {
+        renderGrammarTeachSlide(slide);
+    } else {
+        renderGrammarQuestionSlide(slide);
+    }
+}
+
+function renderGrammarTeachSlide(slide) {
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+
+    let compareHtml = '';
+    if (slide.compare) {
+        const hiPills = slide.compare.hindiFormula.map(p => `<span class="grammar-formula-pill">${escapeHtmlText(p)}</span>`).join('');
+        const enPills = slide.compare.englishFormula.map(p => `<span class="grammar-formula-pill">${escapeHtmlText(p)}</span>`).join('');
+        compareHtml = `
+            <div class="grammar-compare-box">
+                <div class="grammar-compare-side">
+                    <div class="grammar-compare-label">${escapeHtmlText(slide.compare.hindiLabel)}</div>
+                    <div class="grammar-formula-row">${hiPills}</div>
+                </div>
+                <div class="grammar-compare-side is-english">
+                    <div class="grammar-compare-label">${escapeHtmlText(slide.compare.englishLabel)}</div>
+                    <div class="grammar-formula-row">${enPills}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    const examplesHtml = (slide.examples || []).map(ex => `
+        <div class="grammar-example-item">
+            <div class="grammar-example-top">
+                <span class="grammar-example-en">${escapeHtmlText(ex.en)}</span>
+                <button class="audio-btn-small" data-speak="${escapeHtmlAttr(ex.en)}" onclick="speak(this.dataset.speak)" aria-label="Listen example">🔊</button>
+            </div>
+            <div class="grammar-example-hi">${escapeHtmlText(ex.hi)}</div>
+            ${ex.note ? `<div class="grammar-example-note">${escapeHtmlText(ex.note)}</div>` : ''}
+        </div>
+    `).join('');
+
+    const tipHtml = slide.tip ? `<div class="grammar-tip-box">${escapeHtmlText(slide.tip)}</div>` : '';
+
+    stage.innerHTML = `
+        <div class="grammar-teach-card">
+            <div class="grammar-teach-badge">${escapeHtmlText(slide.badge || 'Samjho')}</div>
+            <h3 class="grammar-teach-title">${escapeHtmlText(slide.title)}</h3>
+            <p class="grammar-teach-body">${escapeHtmlText(slide.body)}</p>
+            ${compareHtml}
+            <div class="grammar-examples-list">${examplesHtml}</div>
+            ${tipHtml}
+        </div>
+    `;
+
+    const nextSlide = flowState.slides[flowState.slideIndex + 1];
+    const btnText = nextSlide && nextSlide.type !== 'teach'
+        ? 'Samajh aa gaya! Test karein ▶'
+        : 'Next ▶';
+    action.innerHTML = `<button class="flow-primary-btn" onclick="nextGrammarSlide()">${btnText}</button>`;
+}
+
+function renderGrammarQuestionSlide(slide) {
+    const idx = flowState.slideIndex;
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+
+    if (!flowState.slideStates[idx]) {
+        if (slide.type === 'order') {
+            const chips = shuffle(slide.words.map((w, i) => ({ id: `gw_${idx}_${i}`, word: w })));
+            flowState.slideStates[idx] = {
+                chips,
+                slots: new Array(slide.words.length).fill(null),
+                answered: false,
+                isCorrect: false
+            };
+        } else {
+            const opts = slide.type === 'tf' ? ['True', 'False'] : shuffle([...slide.options]);
+            flowState.slideStates[idx] = {
+                options: opts,
+                selected: null,
+                answered: false,
+                isCorrect: false
+            };
+        }
+    }
+    const st = flowState.slideStates[idx];
+
+    const labels = {
+        order: 'Words ko sahi order mein lagao',
+        fill: 'Khali jagah bharo (Fill in the blank)',
+        mcq: 'Sahi jawab chuno',
+        tf: 'Sahi ya Galat? True (✓) / False (✕)'
+    };
+    const labelText = labels[slide.type] || 'Practice';
+
+    if (slide.type === 'order') {
+        stage.innerHTML = `
+            <div class="drill-card">
+                <div class="drill-label">${labelText}</div>
+                <div class="sentence-fill-box">
+                    <div class="sentence-fill-en">${escapeHtmlText(slide.q)}</div>
+                    ${slide.hint ? `<div class="sentence-fill-hi">${escapeHtmlText(slide.hint)}</div>` : ''}
+                </div>
+                <div class="word-order-slots" id="word-order-slots"></div>
+                <div class="word-order-pool" id="word-order-pool"></div>
+                <div id="grammar-explain-wrap"></div>
+            </div>
+        `;
+        renderGrammarOrderUI(slide);
+        action.innerHTML = st.answered ? `<button class="flow-primary-btn" onclick="nextGrammarSlide()">Continue ▶</button>` : '';
+        return;
+    }
+
+    let promptHtml = '';
+    if (slide.type === 'fill') {
+        promptHtml = `
+            <div class="sentence-fill-box">
+                <div class="sentence-fill-en">${escapeHtmlText(slide.q)}</div>
+                ${slide.hi ? `<div class="sentence-fill-hi">${escapeHtmlText(slide.hi)}</div>` : ''}
+            </div>
+        `;
+    } else {
+        promptHtml = `<p class="story-question-text" style="white-space: pre-line;">${escapeHtmlText(slide.q)}</p>`;
+    }
+
+    stage.innerHTML = `
+        <div class="drill-card">
+            <div class="drill-label">${labelText}</div>
+            ${promptHtml}
+            <div class="drill-options ${slide.type === 'tf' ? 'drill-options-tf' : ''}" id="drill-options"></div>
+            <div id="grammar-explain-wrap"></div>
+        </div>
+    `;
+
+    const optionsEl = document.getElementById('drill-options');
+    st.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'drill-option-btn';
+        btn.innerText = slide.type === 'tf'
+            ? (opt === 'True' ? 'True (✓)' : 'False (✕)')
+            : opt;
+        btn.dataset.value = opt;
+        if (st.answered) {
+            btn.disabled = true;
+            if (opt === slide.correct) btn.classList.add('correct');
+            else if (opt === st.selected && !st.isCorrect) btn.classList.add('wrong');
+        } else {
+            btn.onclick = () => checkGrammarOption(btn, opt, slide, optionsEl);
+        }
+        optionsEl.appendChild(btn);
+    });
+
+    if (st.answered) {
+        renderGrammarExplainBox(slide, st.isCorrect);
+        action.innerHTML = `<button class="flow-primary-btn" onclick="nextGrammarSlide()">Continue ▶</button>`;
+    } else {
+        action.innerHTML = '';
+    }
+}
+
+function renderGrammarOrderUI(slide) {
+    const idx = flowState.slideIndex;
+    const st = flowState.slideStates[idx];
+    const slotsEl = document.getElementById('word-order-slots');
+    const poolEl = document.getElementById('word-order-pool');
+    if (!slotsEl || !poolEl) return;
+
+    const filledIds = st.slots.filter(Boolean);
+    if (filledIds.length === 0) {
+        slotsEl.innerHTML = `<span class="word-slot-placeholder">Neeche se words tap karke sentence banao</span>`;
+    } else {
+        slotsEl.innerHTML = st.slots.map((chipId, slotIdx) => {
+            if (!chipId) return '';
+            const chip = st.chips.find(c => c.id === chipId);
+            const stateCls = st.answered ? (st.isCorrect ? 'is-correct' : 'is-wrong') : '';
+            return `<button class="word-chip in-slot ${stateCls}" ${st.answered ? 'disabled' : ''} onclick="clearWordSlot(${slotIdx})">${escapeHtmlText(chip.word)}</button>`;
+        }).join('');
+    }
+
+    poolEl.innerHTML = st.chips.map(c => {
+        const placed = st.slots.includes(c.id);
+        return `<button class="word-chip ${placed ? 'placed' : ''}" ${(placed || st.answered) ? 'disabled' : ''} onclick="placeWordChip('${c.id}')">${escapeHtmlText(c.word)}</button>`;
+    }).join('');
+
+    if (st.answered) {
+        renderGrammarExplainBox(slide, st.isCorrect, slide.correct);
+    }
+}
+
+function placeWordChip(chipId) {
+    const idx = flowState.slideIndex;
+    const st = flowState.slideStates[idx];
+    const slide = flowState.slides[idx];
+    if (!st || st.answered) return;
+    const emptyIdx = st.slots.indexOf(null);
+    if (emptyIdx === -1) return;
+    st.slots[emptyIdx] = chipId;
+    if (!st.slots.includes(null)) {
+        checkGrammarOrder(slide);
+    } else {
+        renderGrammarOrderUI(slide);
+    }
+}
+
+function clearWordSlot(slotIdx) {
+    const idx = flowState.slideIndex;
+    const st = flowState.slideStates[idx];
+    const slide = flowState.slides[idx];
+    if (!st || st.answered) return;
+    if (!st.slots[slotIdx]) return;
+    st.slots[slotIdx] = null;
+    // Compact filled slots to the left so order stays intuitive
+    const remaining = st.slots.filter(Boolean);
+    st.slots = remaining.concat(new Array(slide.words.length - remaining.length).fill(null));
+    renderGrammarOrderUI(slide);
+}
+
+function checkGrammarOrder(slide) {
+    const idx = flowState.slideIndex;
+    const st = flowState.slideStates[idx];
+    if (!st || st.answered) return;
+
+    const attempt = st.slots.map(id => st.chips.find(c => c.id === id).word).join(' ');
+    const isCorrect = attempt === slide.correct;
+    st.answered = true;
+    st.isCorrect = isCorrect;
+
+    if (isCorrect) {
+        flowState.correctCount++;
+        addXP(5);
+        hapticSuccess();
+        playCorrectChime();
+    } else {
+        playWrongBuzz();
+    }
+
+    renderGrammarOrderUI(slide);
+    setTimeout(() => speak(slide.correct), 220);
+
+    const action = document.getElementById('lesson-flow-action');
+    if (action) action.innerHTML = `<button class="flow-primary-btn" onclick="nextGrammarSlide()">Continue ▶</button>`;
+}
+
+function checkGrammarOption(btn, selected, slide, optionsEl) {
+    const idx = flowState.slideIndex;
+    const st = flowState.slideStates[idx];
+    if (!st || st.answered) return;
+
+    const allBtns = optionsEl.querySelectorAll('.drill-option-btn');
+    allBtns.forEach(b => {
+        b.disabled = true;
+        if ((b.dataset.value || b.innerText) === slide.correct) b.classList.add('correct');
+    });
+
+    const isCorrect = selected === slide.correct;
+    st.selected = selected;
+    st.answered = true;
+    st.isCorrect = isCorrect;
+
+    if (isCorrect) {
+        flowState.correctCount++;
+        addXP(5);
+        hapticSuccess();
+        playCorrectChime();
+    } else {
+        btn.classList.add('wrong');
+        playWrongBuzz();
+    }
+
+    let audioSentence = null;
+    if (slide.type === 'fill' && slide.q.includes('_____')) {
+        audioSentence = slide.q.replace('_____', slide.correct);
+    } else if (/^[A-Za-z0-9\s,'".!?-]+$/.test(slide.correct) && !['True', 'False'].includes(slide.correct)) {
+        audioSentence = slide.correct;
+    }
+
+    renderGrammarExplainBox(slide, isCorrect, audioSentence);
+    if (audioSentence) setTimeout(() => speak(audioSentence), 220);
+
+    const action = document.getElementById('lesson-flow-action');
+    if (action) action.innerHTML = `<button class="flow-primary-btn" onclick="nextGrammarSlide()">Continue ▶</button>`;
+}
+
+function renderGrammarExplainBox(slide, isCorrect, audioSentence) {
+    const wrap = document.getElementById('grammar-explain-wrap');
+    if (!wrap) return;
+    const title = isCorrect ? '✅ Bilkul Sahi!' : `❌ Sahi jawab: ${slide.correct}`;
+    const audioHtml = audioSentence
+        ? `<div class="grammar-explain-audio"><span>${escapeHtmlText(audioSentence)}</span><button class="audio-btn-small" data-speak="${escapeHtmlAttr(audioSentence)}" onclick="speak(this.dataset.speak)" aria-label="Listen correct sentence">🔊</button></div>`
+        : '';
+    wrap.innerHTML = `
+        <div class="grammar-explain-box ${isCorrect ? 'is-correct' : 'is-wrong'}">
+            <div class="grammar-explain-title">${escapeHtmlText(title)}</div>
+            <div>${escapeHtmlText(slide.explain || '')}</div>
+            ${audioHtml}
+        </div>
+    `;
+}
+
+function nextGrammarSlide() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    flowState.slideIndex++;
+    if (flowState.slideIndex >= flowState.slides.length) {
+        if (flowState.mode === 'grammarLesson') {
+            markGrammarLessonComplete(flowState.lessonId);
+            bumpStreak();
+        } else if (flowState.mode === 'grammarTest') {
+            markGrammarTestComplete(flowState.conceptId);
+            bumpStreak();
+        }
+        flowState.stage = 'summary';
+    }
+    renderFlowStage();
+}
+
+function renderGrammarSummary() {
+    const stage = document.getElementById('lesson-flow-stage');
+    const action = document.getElementById('lesson-flow-action');
+    const total = flowState.totalQuestions || 0;
+    const score = flowState.correctCount || 0;
+    const pct = total > 0 ? Math.round((score / total) * 100) : 100;
+    const isTest = flowState.mode === 'grammarTest';
+
+    stage.innerHTML = `
+        <div class="summary-card ${isTest ? 'certificate-card' : ''}">
+            <div class="summary-emoji">${pct === 100 ? '🏆' : pct >= 60 ? '🎉' : '💪'}</div>
+            <h2 class="summary-accuracy">${isTest ? 'Concept Test Complete!' : 'Grammar Lesson Complete!'}</h2>
+            <p class="text-muted">${escapeHtmlText(flowState.title)}</p>
+            ${total > 0 ? `<p class="text-muted">${score} / ${total} sahi (${pct}%)</p>` : ''}
+            <div class="summary-streak">✨ +${score * 5} XP earned</div>
+        </div>
+    `;
+    action.innerHTML = `<button class="flow-primary-btn" onclick="finishAndReturn()">Done</button>`;
+}
+
 // Initialize App
 applyTheme(loadTheme());
 updateAudioControlUI();
 renderLessonsPage();
+renderGrammarPage();
 maybeShowOnboarding();
 
 // ===== PREVIEW MODE OVERRIDES =====
