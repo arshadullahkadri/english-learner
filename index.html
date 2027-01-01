@@ -212,6 +212,35 @@
                     </div>
                 </div>
             </div>
+            <div class="profile-setting-row">
+                <div>
+                    <span class="profile-setting-label">Export Progress</span>
+                    <div class="profile-setting-sub">Save backup as JSON file</div>
+                </div>
+                <div class="profile-setting-actions">
+                    <button class="settings-action-btn" onclick="exportProgressJSON()">💾 Export</button>
+                    <button class="settings-action-btn is-outline" onclick="copyProgressJSON()" aria-label="Copy JSON backup">📋 Copy</button>
+                </div>
+            </div>
+            <div class="profile-setting-row">
+                <div>
+                    <span class="profile-setting-label">Import Progress</span>
+                    <div class="profile-setting-sub">Restore from preview.html / backup</div>
+                </div>
+                <div class="profile-setting-actions">
+                    <button class="settings-action-btn is-secondary" onclick="triggerImportJSON()">📥 Import</button>
+                    <button class="settings-action-btn is-outline" onclick="togglePasteImportBox()">📋 Paste</button>
+                    <input type="file" id="import-json-input" accept=".json,application/json,text/plain" style="display:none;" onchange="handleImportJSONFile(event)">
+                </div>
+            </div>
+            <div id="paste-import-wrap" class="paste-import-wrap" style="display:none;">
+                <textarea id="paste-import-text" class="paste-import-text" rows="3" placeholder="Paste your exported JSON backup here..."></textarea>
+                <div class="paste-import-btns">
+                    <button class="settings-action-btn is-secondary" onclick="handlePasteImportJSON()">Restore Progress</button>
+                    <button class="settings-action-btn is-outline" onclick="togglePasteImportBox(false)">Cancel</button>
+                </div>
+            </div>
+            <div id="backup-status-msg" class="backup-status-msg" style="display:none;"></div>
         </div>
     </div>
 
