@@ -1985,6 +1985,93 @@ header h2,
     color: var(--text-main);
 }
 
+.profile-setting-sub {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.profile-setting-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.settings-action-btn {
+    padding: 8px 12px;
+    min-height: 38px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background-color: var(--primary-color);
+    color: #14130f;
+    font-family: var(--font-body);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.settings-action-btn.is-secondary {
+    background-color: var(--secondary-color);
+    color: #0f1a17;
+}
+
+.settings-action-btn.is-outline {
+    background-color: var(--surface-alt);
+    border: 1px solid var(--border-muted);
+    color: var(--text-main);
+}
+
+.settings-action-btn:active {
+    transform: scale(0.96);
+}
+
+.paste-import-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--divider);
+}
+
+.paste-import-text {
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-muted);
+    background-color: var(--surface-alt);
+    color: var(--text-main);
+    font-family: monospace;
+    font-size: var(--fs-xs);
+    resize: vertical;
+}
+
+.paste-import-btns {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.backup-status-msg {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.backup-status-msg.is-success {
+    background-color: color-mix(in srgb, var(--success) 15%, transparent);
+    border-left: 3px solid var(--success);
+    color: var(--text-main);
+}
+
+.backup-status-msg.is-error {
+    background-color: color-mix(in srgb, var(--error) 15%, transparent);
+    border-left: 3px solid var(--error);
+    color: var(--text-main);
+}
+
 /* ============================================================
    FULL-SCREEN FLOW MODE & DUOLINGO-STYLE FIXED BOTTOM BAR
    ============================================================ */

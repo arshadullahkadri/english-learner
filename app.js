@@ -3097,6 +3097,225 @@ function renderGrammarSummary() {
     action.innerHTML = `<button class="flow-primary-btn" onclick="finishAndReturn()">Done</button>`;
 }
 
+// ============================================================
+// PROGRESS BACKUP: EXPORT & IMPORT (JSON)
+// ============================================================
+const BACKUP_JSON_KEYS = [
+    'lessonProgress',
+    'sentenceDrillProgress',
+    'storyProgress',
+    'attendanceStreak',
+    'dailyStreak',
+    'lastLesson',
+    'bookmarks',
+    'mistakeBank',
+    'wordStats',
+    'gameHistory',
+    'audioSettings',
+    'grammarLessonProgress',
+    'grammarTestProgress'
+];
+const BACKUP_STRING_KEYS = ['totalXP', 'theme', 'hasSeenOnboarding'];
+
+function buildProgressBackupPayload() {
+    const data = {};
+    BACKUP_JSON_KEYS.forEach(k => {
+        try {
+            const raw = localStorage.getItem(k);
+            if (raw !== null) data[k] = JSON.parse(raw);
+        } catch (e) { /* skip corrupt key */ }
+    });
+    BACKUP_STRING_KEYS.forEach(k => {
+        try {
+            const raw = localStorage.getItem(k);
+            if (raw !== null) data[k] = raw;
+        } catch (e) { /* skip */ }
+    });
+    return {
+        app: 'english-learner',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data
+    };
+}
+
+function setBackupStatus(message, isError = false) {
+    const el = document.getElementById('backup-status-msg');
+    if (el) {
+        el.style.display = 'block';
+        el.className = `backup-status-msg ${isError ? 'is-error' : 'is-success'}`;
+        el.innerText = message;
+    }
+    showToast(message);
+}
+
+function exportProgressJSON() {
+    try {
+        const payload = buildProgressBackupPayload();
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `english-learner-progress-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        const lessonsCount = Object.keys(payload.data.lessonProgress || {}).length;
+        const xpCount = parseInt(payload.data.totalXP || '0', 10) || 0;
+        setBackupStatus(`✅ Exported! (${lessonsCount} lessons, ${xpCount} XP saved to JSON file)`);
+    } catch (e) {
+        setBackupStatus('❌ Export failed. Try "Copy" instead.', true);
+    }
+}
+
+function copyProgressJSON() {
+    const payload = buildProgressBackupPayload();
+    const jsonStr = JSON.stringify(payload);
+    const done = () => {
+        const lessonsCount = Object.keys(payload.data.lessonProgress || {}).length;
+        const xpCount = parseInt(payload.data.totalXP || '0', 10) || 0;
+        setBackupStatus(`📋 Backup copied! (${lessonsCount} lessons, ${xpCount} XP)`);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr).then(done).catch(() => fallbackCopyText(jsonStr, done));
+    } else {
+        fallbackCopyText(jsonStr, done);
+    }
+}
+
+function fallbackCopyText(text, onSuccess) {
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) onSuccess();
+        else setBackupStatus('❌ Copy failed. Try Export JSON file instead.', true);
+    } catch (e) {
+        setBackupStatus('❌ Copy failed. Try Export JSON file instead.', true);
+    }
+}
+
+function triggerImportJSON() {
+    const input = document.getElementById('import-json-input');
+    if (!input) return;
+    input.value = '';
+    input.click();
+}
+
+function togglePasteImportBox(forceOpen) {
+    const wrap = document.getElementById('paste-import-wrap');
+    if (!wrap) return;
+    const open = (typeof forceOpen === 'boolean') ? forceOpen : (wrap.style.display === 'none');
+    wrap.style.display = open ? 'block' : 'none';
+    if (!open) {
+        const ta = document.getElementById('paste-import-text');
+        if (ta) ta.value = '';
+    }
+}
+
+function handleImportJSONFile(event) {
+    const file = event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        applyProgressBackupText(String(reader.result || ''));
+    };
+    reader.onerror = () => {
+        setBackupStatus('❌ Could not read that file.', true);
+    };
+    reader.readAsText(file);
+}
+
+function handlePasteImportJSON() {
+    const ta = document.getElementById('paste-import-text');
+    const raw = ta ? ta.value.trim() : '';
+    if (!raw) {
+        setBackupStatus('❌ Please paste your backup JSON first.', true);
+        return;
+    }
+    if (applyProgressBackupText(raw)) {
+        togglePasteImportBox(false);
+    }
+}
+
+function applyProgressBackupText(rawText) {
+    let parsed;
+    try {
+        parsed = JSON.parse(rawText);
+    } catch (e) {
+        setBackupStatus('❌ Invalid JSON file. Please pick a valid English Learner backup.', true);
+        return false;
+    }
+    if (!parsed || typeof parsed !== 'object') {
+        setBackupStatus('❌ Invalid backup format.', true);
+        return false;
+    }
+
+    const data = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
+        ? parsed.data
+        : parsed;
+
+    const allKnownKeys = [...BACKUP_JSON_KEYS, ...BACKUP_STRING_KEYS];
+    const hasAnyKnownKey = allKnownKeys.some(k => Object.prototype.hasOwnProperty.call(data, k));
+    if (!hasAnyKnownKey) {
+        setBackupStatus('❌ No English Learner progress found in this file.', true);
+        return false;
+    }
+
+    const hasExisting = Object.keys(loadLessonProgress()).length > 0
+        || loadXP() > 0
+        || Object.keys(loadGrammarProgress()).length > 0;
+    if (hasExisting) {
+        if (!confirm('Import backup? This will replace your current progress on this device.')) {
+            return false;
+        }
+    }
+
+    BACKUP_JSON_KEYS.forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(data, k) && data[k] !== undefined && data[k] !== null) {
+            try {
+                const val = typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]);
+                localStorage.setItem(k, val);
+            } catch (e) { /* ignore */ }
+        }
+    });
+    BACKUP_STRING_KEYS.forEach(k => {
+        if (Object.prototype.hasOwnProperty.call(data, k) && data[k] !== undefined && data[k] !== null) {
+            try {
+                localStorage.setItem(k, String(data[k]));
+            } catch (e) { /* ignore */ }
+        }
+    });
+
+    // Refresh all in-memory state and views
+    bookmarksSet = loadBookmarks();
+    audioSettings = loadAudioSettings();
+    applyTheme(loadTheme());
+    updateAudioControlUI();
+    renderLessonsPage();
+    renderGrammarPage();
+    renderProfile();
+    renderVault();
+    renderGameSetup();
+
+    const restoredLessons = Object.keys(loadLessonProgress()).length;
+    const restoredStories = Object.keys(loadStoryProgress()).length;
+    const restoredXP = loadXP();
+    setBackupStatus(`✅ Progress imported! ${restoredLessons} lessons, ${restoredStories} stories, ${restoredXP} XP restored.`);
+    return true;
+}
+
 // Initialize App
 applyTheme(loadTheme());
 updateAudioControlUI();
